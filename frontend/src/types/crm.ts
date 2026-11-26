@@ -9,6 +9,8 @@ export type LeadSource =
   | 'PARTNER'
   | 'OTHER';
 
+export type UserRole = 'ADMIN' | 'USER';
+
 export interface Lead {
   id: string;
   fullName: string;
@@ -19,6 +21,8 @@ export interface Lead {
   leadStatus: LeadStatus;
   followUpDate: string | null;
   notes: string | null;
+  assignedToUserId: string | null;
+  assignedToName: string | null;
   createdDate: string;
   updatedAt: string;
 }
@@ -32,6 +36,7 @@ export interface LeadPayload {
   leadStatus: LeadStatus;
   followUpDate: string | null;
   notes: string;
+  assignedToUserId: string | null;
 }
 
 export interface LeadStats {
@@ -48,6 +53,47 @@ export interface UserSummary {
   fullName: string;
   email: string;
   role: string;
+}
+
+export interface UserOption {
+  id: string;
+  fullName: string;
+  email: string;
+  role: string;
+}
+
+export interface AdminUser {
+  id: string;
+  fullName: string;
+  email: string;
+  role: UserRole;
+  active: boolean;
+  assignedLeadCount: number;
+  createdAt: string;
+}
+
+export interface AdminCreateUserPayload {
+  fullName: string;
+  email: string;
+  password: string;
+  role: UserRole;
+  active: boolean;
+}
+
+export interface AdminUpdateUserPayload {
+  fullName: string;
+  email: string;
+  role: UserRole;
+  active: boolean;
+  newPassword?: string;
+}
+
+export interface BulkLeadUpdatePayload {
+  leadIds: string[];
+  applyStatus: boolean;
+  leadStatus?: LeadStatus;
+  applyAssignee: boolean;
+  assignedToUserId: string | null;
 }
 
 export interface AuthResponse {

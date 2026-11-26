@@ -8,7 +8,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 /**
- * API response projection for a {@link Lead}.
+ * API response projection for a {@link Lead}, including optional assignee display name.
  */
 public record LeadResponse(
         String id,
@@ -20,10 +20,12 @@ public record LeadResponse(
         LeadStatus leadStatus,
         LocalDate followUpDate,
         String notes,
+        String assignedToUserId,
+        String assignedToName,
         Instant createdDate,
         Instant updatedAt
 ) {
-    public static LeadResponse from(Lead lead) {
+    public static LeadResponse from(Lead lead, String assignedToName) {
         return new LeadResponse(
                 lead.getId(),
                 lead.getFullName(),
@@ -34,6 +36,8 @@ public record LeadResponse(
                 lead.getLeadStatus(),
                 lead.getFollowUpDate(),
                 lead.getNotes(),
+                lead.getAssignedToUserId(),
+                assignedToName,
                 lead.getCreatedDate(),
                 lead.getUpdatedAt()
         );

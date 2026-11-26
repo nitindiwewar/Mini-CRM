@@ -1,11 +1,16 @@
 import type {
+  AdminCreateUserPayload,
+  AdminUpdateUserPayload,
+  AdminUser,
   ApiErrorPayload,
   AuthResponse,
+  BulkLeadUpdatePayload,
   Lead,
   LeadPayload,
   LeadSource,
   LeadStats,
   LeadStatus,
+  UserOption,
   UserSummary,
 } from '../types/crm';
 
@@ -114,6 +119,7 @@ export interface LeadQueryParams {
   search?: string;
   status?: LeadStatus | '';
   source?: LeadSource | '';
+  assignedTo?: string;
   sortBy?: string;
   sortDir?: 'asc' | 'desc';
 }
@@ -123,6 +129,7 @@ export async function fetchLeads(params: LeadQueryParams): Promise<Lead[]> {
   if (params.search?.trim()) query.set('search', params.search.trim());
   if (params.status) query.set('status', params.status);
   if (params.source) query.set('source', params.source);
+  if (params.assignedTo) query.set('assignedTo', params.assignedTo);
   if (params.sortBy) query.set('sortBy', params.sortBy);
   if (params.sortDir) query.set('sortDir', params.sortDir);
 
@@ -158,5 +165,64 @@ export async function updateLeadStatus(id: string, leadStatus: LeadStatus): Prom
 export async function deleteLead(id: string): Promise<void> {
   return request<void>(`/api/leads/${id}`, {
     method: 'DELETE',
+  });
+}
+
+export async function fetchAssignees(): Promise<UserOption[]> {
+  return request<UserOption[]>('/api/users/assignees');
+}
+
+export async function fetchAdminUsers(): Promise<AdminUser[]> {
+  return request<AdminUser[]>('/api/admin/users');
+}
+
+export async function createAdminUser(payload: AdminCreateUserPayload): Promise<AdminUser> {
+  return request<AdminUser>('/api/admin/users', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateAdminUser(
+  id: string,
+  payload: AdminUpdateUserPayload
+): Promise<AdminUser> {
+  return request<AdminUser>(`/api/admin/users/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteAdminUser(id: string): Promise<void> {
+  return request<void>(`/api/admin/users/${id}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function assignLeadOwner(
+  leadId: string,
+  assignedToUserId: string | null
+): Promise<Lead> {
+  return request<Lead>(`/api/admin/leads/${leadId}/assign`, {
+    method: 'PATCH',
+    body: JSON.stringify({ assignedToUserId }),
+  });
+}
+
+export async function bulkUpdateLeads(
+  payload: BulkLeadUpdatePayload
+): Promise<{ updatedCount: number }> {
+  return request<{ updatedCount: number }>('/api/admin/leads/bulk-update', {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function bulkDeleteLeads(
+  leadIds: string[]
+): Promise<{ deletedCount: number }> {
+  return request<{ deletedCount: number }>('/api/admin/leads/bulk-delete', {
+    method: 'POST',
+    body: JSON.stringify({ leadIds }),
   });
 }

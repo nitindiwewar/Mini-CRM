@@ -34,6 +34,9 @@ A full-stack Lead Management System built with **React 19 + TypeScript + Tailwin
   - Each lead stores **Full Name**, **Email Address**, **Phone Number**, **Company Name**, **Lead Source**, **Lead Status**, **Next Follow-up Date**, **Notes**, and **Created Date**.
   - Inline status dropdown in both Table and Card views for one-click pipeline progression.
   - Follow-up status indicators (`Overdue`, `Due Today`, or upcoming date).
+- **Admin User & Lead Management (`ROLE_ADMIN`)**:
+  - **User Management Console**: Admins can list users, create accounts, adjust user full name/email/role (`ADMIN` / `USER`), activate/deactivate accounts, reset passwords, and delete non-self users (automatically unassigning their leads).
+  - **Lead Assignment & Bulk Adjustments**: Admins can assign or reassign lead owners inline or in the Lead modal, filter leads by owner (`All Owners`, `Unassigned`, or specific team members), and bulk-update status/owner or bulk-delete selected leads.
 - **Search, Filter, Sort & Responsive Views**:
   - Debounced search across full name, company name, email, and phone number.
   - Filter by **Lead Status** and **Lead Source**, and sort by newest, oldest, name, company, or follow-up date.
@@ -180,6 +183,18 @@ Open `http://127.0.0.1:5173` (or `http://localhost:5173`) in your browser.
 | `PUT` | `/api/leads/{id}` | Update full lead details and status (validated) |
 | `PATCH` | `/api/leads/{id}/status` | Update only the lead's status |
 | `DELETE` | `/api/leads/{id}` | Delete a lead by ID |
+
+### Admin & Team Endpoints (`/api/admin`, `/api/users`)
+| Method | Endpoint | Auth | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/users/assignees` | Bearer JWT | List active users for lead assignment & owner filtering |
+| `GET` | `/api/admin/users` | `ROLE_ADMIN` | List all users with assigned lead counts and active status |
+| `POST` | `/api/admin/users` | `ROLE_ADMIN` | Create a new user or admin account |
+| `PUT` | `/api/admin/users/{id}` | `ROLE_ADMIN` | Adjust user name, email, role, active status, or password |
+| `DELETE` | `/api/admin/users/{id}` | `ROLE_ADMIN` | Delete a user and unassign their leads |
+| `PATCH` | `/api/admin/leads/{id}/assign` | `ROLE_ADMIN` | Assign or unassign a lead owner |
+| `PATCH` | `/api/admin/leads/bulk-update` | `ROLE_ADMIN` | Bulk-update status and/or owner for selected leads |
+| `POST` | `/api/admin/leads/bulk-delete` | `ROLE_ADMIN` | Bulk-delete selected leads |
 
 ### Health Check
 | Method | Endpoint | Auth | Description |

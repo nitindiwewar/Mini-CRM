@@ -43,6 +43,8 @@ public record LeadRequest(
         LocalDate followUpDate,
 
         @Size(max = 1000, message = "Notes must not exceed 1000 characters")
-        String notes
+        String notes,
+
+        String assignedToUserId
 ) {
 }

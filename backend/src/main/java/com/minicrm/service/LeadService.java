@@ -1,13 +1,18 @@
 package com.minicrm.service;
 
+import com.minicrm.dto.BulkLeadDeleteRequest;
+import com.minicrm.dto.BulkLeadUpdateRequest;
 import com.minicrm.dto.LeadRequest;
 import com.minicrm.dto.LeadResponse;
 import com.minicrm.dto.LeadStatsResponse;
+import com.minicrm.exception.BadRequestException;
 import com.minicrm.exception.ResourceNotFoundException;
 import com.minicrm.model.Lead;
 import com.minicrm.model.LeadSource;
 import com.minicrm.model.LeadStatus;
+import com.minicrm.model.User;
 import com.minicrm.repository.LeadRepository;
+import com.minicrm.repository.UserRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -16,13 +21,16 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
- * Business logic for lead CRUD, search/filtering, and pipeline analytics.
+ * Business logic for lead CRUD, search/filtering, assignment, bulk adjustments, and pipeline analytics.
  */
 @Service
 public class LeadService {
@@ -36,10 +44,16 @@ public class LeadService {
     );
 
     private final LeadRepository leadRepository;
+    private final UserRepository userRepository;
     private final MongoTemplate mongoTemplate;
 
-    public LeadService(LeadRepository leadRepository, MongoTemplate mongoTemplate) {
+    public LeadService(
+            LeadRepository leadRepository,
+            UserRepository userRepository,
+            MongoTemplate mongoTemplate
+    ) {
         this.leadRepository = leadRepository;
+        this.userRepository = userRepository;
         this.mongoTemplate = mongoTemplate;
     }
 
@@ -47,6 +61,7 @@ public class LeadService {
             String search,
             LeadStatus status,
             LeadSource source,
+            String assignedTo,
             String sortBy,
             String sortDir
     ) {
@@ -70,6 +85,15 @@ public class LeadService {
             filters.add(Criteria.where("leadSource").is(source));
         }
 
+        if (assignedTo != null && !assignedTo.isBlank()) {
+            String trimmed = assignedTo.trim();
+            if ("unassigned".equalsIgnoreCase(trimmed)) {
+                filters.add(Criteria.where("assignedToUserId").is(null));
+            } else {
+                filters.add(Criteria.where("assignedToUserId").is(trimmed));
+            }
+        }
+
         Query query = new Query();
         if (!filters.isEmpty()) {
             query.addCriteria(new Criteria().andOperator(filters.toArray(Criteria[]::new)));
@@ -83,9 +107,16 @@ public class LeadService {
                 : Sort.Direction.DESC;
         query.with(Sort.by(direction, safeSortField));
 
-        return mongoTemplate.find(query, Lead.class)
-                .stream()
-                .map(LeadResponse::from)
+        List<Lead> leads = mongoTemplate.find(query, Lead.class);
+        Map<String, String> userNamesById = resolveAssigneeNames(leads);
+
+        return leads.stream()
+                .map(lead -> LeadResponse.from(
+                        lead,
+                        lead.getAssignedToUserId() != null
+                                ? userNamesById.get(lead.getAssignedToUserId())
+                                : null
+                ))
                 .toList();
     }
 
@@ -109,25 +140,31 @@ public class LeadService {
 
     public LeadResponse getLeadById(String id) {
         Lead lead = findOrThrow(id);
-        return LeadResponse.from(lead);
+        return toResponseWithAssignee(lead);
     }
 
-    public LeadResponse createLead(LeadRequest request) {
+    public LeadResponse createLead(LeadRequest request, boolean isAdmin) {
         Instant now = Instant.now();
         Lead lead = new Lead();
         applyRequest(lead, request);
+        if (isAdmin) {
+            lead.setAssignedToUserId(validateAssigneeId(request.assignedToUserId()));
+        }
         lead.setCreatedDate(now);
         lead.setUpdatedAt(now);
 
-        return LeadResponse.from(leadRepository.save(lead));
+        return toResponseWithAssignee(leadRepository.save(lead));
     }
 
-    public LeadResponse updateLead(String id, LeadRequest request) {
+    public LeadResponse updateLead(String id, LeadRequest request, boolean isAdmin) {
         Lead lead = findOrThrow(id);
         applyRequest(lead, request);
+        if (isAdmin) {
+            lead.setAssignedToUserId(validateAssigneeId(request.assignedToUserId()));
+        }
         lead.setUpdatedAt(Instant.now());
 
-        return LeadResponse.from(leadRepository.save(lead));
+        return toResponseWithAssignee(leadRepository.save(lead));
     }
 
     public LeadResponse updateLeadStatus(String id, LeadStatus status) {
@@ -135,7 +172,56 @@ public class LeadService {
         lead.setLeadStatus(status);
         lead.setUpdatedAt(Instant.now());
 
-        return LeadResponse.from(leadRepository.save(lead));
+        return toResponseWithAssignee(leadRepository.save(lead));
+    }
+
+    public LeadResponse assignLead(String id, String assignedToUserId) {
+        Lead lead = findOrThrow(id);
+        lead.setAssignedToUserId(validateAssigneeId(assignedToUserId));
+        lead.setUpdatedAt(Instant.now());
+
+        return toResponseWithAssignee(leadRepository.save(lead));
+    }
+
+    public int bulkUpdateLeads(BulkLeadUpdateRequest request) {
+        if (!request.applyStatus() && !request.applyAssignee()) {
+            throw new BadRequestException("Choose at least one field (status or assignee) to update.");
+        }
+        if (request.applyStatus() && request.leadStatus() == null) {
+            throw new BadRequestException("Lead status is required when updating status in bulk.");
+        }
+
+        String validatedAssigneeId = request.applyAssignee()
+                ? validateAssigneeId(request.assignedToUserId())
+                : null;
+
+        List<Lead> leads = leadRepository.findAllById(request.leadIds());
+        if (leads.isEmpty()) {
+            throw new ResourceNotFoundException("No matching leads found for bulk update.");
+        }
+
+        Instant now = Instant.now();
+        for (Lead lead : leads) {
+            if (request.applyStatus()) {
+                lead.setLeadStatus(request.leadStatus());
+            }
+            if (request.applyAssignee()) {
+                lead.setAssignedToUserId(validatedAssigneeId);
+            }
+            lead.setUpdatedAt(now);
+        }
+
+        leadRepository.saveAll(leads);
+        return leads.size();
+    }
+
+    public int bulkDeleteLeads(BulkLeadDeleteRequest request) {
+        List<Lead> leads = leadRepository.findAllById(request.leadIds());
+        if (leads.isEmpty()) {
+            throw new ResourceNotFoundException("No matching leads found for deletion.");
+        }
+        leadRepository.deleteAll(leads);
+        return leads.size();
     }
 
     public void deleteLead(String id) {
@@ -148,6 +234,46 @@ public class LeadService {
     private Lead findOrThrow(String id) {
         return leadRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Lead not found with id: " + id));
+    }
+
+    private String validateAssigneeId(String rawUserId) {
+        if (rawUserId == null || rawUserId.isBlank()) {
+            return null;
+        }
+        String trimmed = rawUserId.trim();
+        User assignee = userRepository.findById(trimmed)
+                .orElseThrow(() -> new BadRequestException("Selected assignee user does not exist."));
+        if (!assignee.isActive()) {
+            throw new BadRequestException("Cannot assign a lead to a deactivated user.");
+        }
+        return assignee.getId();
+    }
+
+    private Map<String, String> resolveAssigneeNames(List<Lead> leads) {
+        Set<String> userIds = leads.stream()
+                .map(Lead::getAssignedToUserId)
+                .filter(id -> id != null && !id.isBlank())
+                .collect(Collectors.toSet());
+
+        if (userIds.isEmpty()) {
+            return Map.of();
+        }
+
+        Map<String, String> names = new HashMap<>();
+        for (User user : userRepository.findAllById(userIds)) {
+            names.put(user.getId(), user.getFullName());
+        }
+        return names;
+    }
+
+    private LeadResponse toResponseWithAssignee(Lead lead) {
+        String assigneeName = null;
+        if (lead.getAssignedToUserId() != null && !lead.getAssignedToUserId().isBlank()) {
+            assigneeName = userRepository.findById(lead.getAssignedToUserId())
+                    .map(User::getFullName)
+                    .orElse(null);
+        }
+        return LeadResponse.from(lead, assigneeName);
     }
 
     private void applyRequest(Lead lead, LeadRequest request) {

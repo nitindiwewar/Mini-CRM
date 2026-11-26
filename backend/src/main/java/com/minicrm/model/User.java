@@ -24,6 +24,8 @@ public class User {
 
     private String role;
 
+    private Boolean active = true;
+
     private Instant createdAt;
 
     public User() {
@@ -67,6 +69,14 @@ public class User {
 
     public void setRole(String role) {
         this.role = role;
+    }
+
+    public boolean isActive() {
+        return !Boolean.FALSE.equals(active);
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 
     public Instant getCreatedAt() {

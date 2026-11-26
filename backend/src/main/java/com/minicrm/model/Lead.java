@@ -34,6 +34,9 @@ public class Lead {
 
     private String notes;
 
+    @Indexed
+    private String assignedToUserId;
+
     private Instant createdDate;
 
     private Instant updatedAt;
@@ -111,6 +114,14 @@ public class Lead {
 
     public void setNotes(String notes) {
         this.notes = notes;
+    }
+
+    public String getAssignedToUserId() {
+        return assignedToUserId;
+    }
+
+    public void setAssignedToUserId(String assignedToUserId) {
+        this.assignedToUserId = assignedToUserId;
     }
 
     public Instant getCreatedDate() {

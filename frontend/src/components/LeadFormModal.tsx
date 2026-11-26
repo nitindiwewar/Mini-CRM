@@ -8,10 +8,13 @@ import {
   type LeadPayload,
   type LeadSource,
   type LeadStatus,
+  type UserOption,
 } from '../types/crm';
 
 interface LeadFormModalProps {
   editingLead: Lead | null;
+  isAdmin: boolean;
+  assignees: UserOption[];
   onClose: () => void;
   onSubmit: (payload: LeadPayload, editingId?: string) => Promise<void>;
 }
@@ -25,13 +28,16 @@ const EMPTY_FORM: LeadPayload = {
   leadStatus: 'NEW',
   followUpDate: null,
   notes: '',
+  assignedToUserId: null,
 };
 
 export function LeadFormModal({
   editingLead,
+  isAdmin,
+  assignees,
   onClose,
   onSubmit,
-}: Omit<LeadFormModalProps, 'isOpen'>) {
+}: LeadFormModalProps) {
   const [form, setForm] = useState<LeadPayload>(() =>
     editingLead
       ? {
@@ -43,6 +49,7 @@ export function LeadFormModal({
           leadStatus: editingLead.leadStatus,
           followUpDate: editingLead.followUpDate,
           notes: editingLead.notes ?? '',
+          assignedToUserId: editingLead.assignedToUserId,
         }
       : EMPTY_FORM
   );
@@ -98,6 +105,7 @@ export function LeadFormModal({
           companyName: form.companyName.trim(),
           followUpDate: form.followUpDate ? form.followUpDate : null,
           notes: form.notes.trim(),
+          assignedToUserId: form.assignedToUserId || null,
         },
         editingLead?.id
       );
@@ -134,7 +142,7 @@ export function LeadFormModal({
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               {editingLead
-                ? 'Update customer contact information, status, or follow-up plan.'
+                ? 'Update customer contact information, status, owner, or follow-up plan.'
                 : 'Capture a new potential customer into your CRM pipeline.'}
             </p>
           </div>
@@ -286,7 +294,7 @@ export function LeadFormModal({
               </select>
             </div>
 
-            <div className="sm:col-span-2">
+            <div className={isAdmin ? '' : 'sm:col-span-2'}>
               <label
                 htmlFor="lead-followup"
                 className="block text-sm font-medium text-slate-700 mb-1"
@@ -303,6 +311,35 @@ export function LeadFormModal({
                 className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
               />
             </div>
+
+            {isAdmin && (
+              <div>
+                <label
+                  htmlFor="lead-assignee"
+                  className="block text-sm font-medium text-slate-700 mb-1"
+                >
+                  Assigned Owner
+                </label>
+                <select
+                  id="lead-assignee"
+                  value={form.assignedToUserId ?? ''}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      assignedToUserId: e.target.value || null,
+                    })
+                  }
+                  className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                >
+                  <option value="">Unassigned</option>
+                  {assignees.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.fullName} ({u.role})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             <div className="sm:col-span-2">
               <label

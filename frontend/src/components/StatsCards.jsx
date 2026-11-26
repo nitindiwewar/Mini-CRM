@@ -1,5 +1,4 @@
 import { CheckCircle2, PhoneCall, UserPlus, Users } from 'lucide-react';
-import { LEAD_STATUS_OPTIONS } from '../constants/crm.js';
 
 export function StatsCards({
   stats,
@@ -52,16 +51,8 @@ export function StatsCards({
     },
   ];
 
-  const countByStatus = {
-    NEW: stats.newLeads,
-    CONTACTED: stats.contactedLeads,
-    INTERESTED: stats.interestedLeads,
-    CONVERTED: stats.convertedLeads,
-    LOST: stats.lostLeads,
-  };
-
   return (
-    <section aria-label="Lead pipeline metrics" className="space-y-4">
+    <section aria-label="Lead pipeline metrics">
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {cards.map((card) => {
           const Icon = card.icon;
@@ -100,48 +91,6 @@ export function StatsCards({
             </button>
           );
         })}
-      </div>
-
-      {/* Interactive 5-Stage Pipeline Strip */}
-      <div className="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-          Pipeline Stages
-        </span>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onSelectStatusFilter('')}
-            className={`px-3 py-1 rounded-full text-xs font-medium transition cursor-pointer ${
-              activeStatusFilter === ''
-                ? 'bg-slate-900 text-white'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
-          >
-            All ({stats.totalLeads})
-          </button>
-          {LEAD_STATUS_OPTIONS.map((stage) => {
-            const active = activeStatusFilter === stage.value;
-            return (
-              <button
-                key={stage.value}
-                type="button"
-                onClick={() => onSelectStatusFilter(active ? '' : stage.value)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition cursor-pointer ${
-                  active
-                    ? 'bg-slate-900 text-white'
-                    : `${stage.badgeClass} hover:opacity-85`
-                }`}
-              >
-                <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    active ? 'bg-white' : stage.dotClass
-                  }`}
-                />
-                {stage.label} ({countByStatus[stage.value]})
-              </button>
-            );
-          })}
-        </div>
       </div>
     </section>
   );

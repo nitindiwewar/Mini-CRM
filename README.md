@@ -26,9 +26,8 @@ A full-stack Lead Management System built with **React 19 (JSX) + Tailwind CSS**
   - Stateless HMAC-SHA256 JWT authentication with BCrypt password hashing.
   - Protected backend APIs and persistent client session restoration (`/api/auth/me`).
   - Default admin account (`admin@minicrm.io` / `Password123!`) created on first startup if no users exist.
-- **Dashboard Analytics & Interactive Pipeline**:
-  - Real-time KPI cards for **Total Leads**, **New Leads**, **Contacted Leads**, and **Converted Leads**.
-  - Interactive 5-stage pipeline strip (**New**, **Contacted**, **Interested**, **Converted**, **Lost**) that filters leads on click.
+- **Dashboard Analytics**:
+  - Real-time KPI cards for **Total Leads**, **New Leads**, **Contacted Leads**, and **Converted Leads** (click any card to filter).
 - **Lead Management (Full CRUD & Follow-Ups)**:
   - Create, inspect, update, and delete leads with client-side and server-side Jakarta Bean Validation.
   - Each lead stores **Full Name**, **Email Address**, **Phone Number**, **Company Name**, **Lead Source**, **Lead Status**, **Next Follow-up Date**, **Notes**, and **Created Date**.

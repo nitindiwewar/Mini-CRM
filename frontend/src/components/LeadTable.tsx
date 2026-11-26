@@ -1,4 +1,4 @@
-import { Building2, CalendarClock, Mail, Pencil, Phone, Trash2, User } from 'lucide-react';
+import { Building2, CalendarClock, Mail, Pencil, Phone, Trash2 } from 'lucide-react';
 import {
   LEAD_STATUS_OPTIONS,
   getSourceLabel,
@@ -156,29 +156,22 @@ export function LeadTable({
                   </td>
 
                   <td className="py-4 px-4 whitespace-nowrap">
-                    {isAdmin ? (
-                      <select
-                        aria-label={`Assign owner for ${lead.fullName}`}
-                        value={lead.assignedToUserId ?? ''}
-                        disabled={isUpdatingOwner}
-                        onChange={(e) =>
-                          void onOwnerChange(lead.id, e.target.value || null)
-                        }
-                        className="text-xs rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer disabled:opacity-50 max-w-[150px]"
-                      >
-                        <option value="">Unassigned</option>
-                        {assignees.map((u) => (
-                          <option key={u.id} value={u.id}>
-                            {u.fullName}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-slate-600">
-                        <User className="w-3.5 h-3.5 text-slate-400" />
-                        {lead.assignedToName || 'Unassigned'}
-                      </span>
-                    )}
+                    <select
+                      aria-label={`Assign owner for ${lead.fullName}`}
+                      value={lead.assignedToUserId ?? ''}
+                      disabled={isUpdatingOwner}
+                      onChange={(e) =>
+                        void onOwnerChange(lead.id, e.target.value || null)
+                      }
+                      className="text-xs rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer disabled:opacity-50 max-w-[150px]"
+                    >
+                      <option value="">Unassigned</option>
+                      {assignees.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.fullName}
+                        </option>
+                      ))}
+                    </select>
                   </td>
 
                   <td className="py-4 px-4">

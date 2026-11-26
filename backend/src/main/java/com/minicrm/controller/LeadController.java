@@ -1,5 +1,6 @@
 package com.minicrm.controller;
 
+import com.minicrm.dto.LeadAssignmentRequest;
 import com.minicrm.dto.LeadRequest;
 import com.minicrm.dto.LeadResponse;
 import com.minicrm.dto.LeadStatsResponse;
@@ -10,7 +11,6 @@ import com.minicrm.service.LeadService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * REST endpoints for managing CRM leads and dashboard pipeline metrics.
+ * REST endpoints for managing CRM leads, owner assignment, and dashboard pipeline metrics.
  */
 @RestController
 @RequestMapping("/api/leads")
@@ -60,21 +60,16 @@ public class LeadController {
     }
 
     @PostMapping
-    public ResponseEntity<LeadResponse> createLead(
-            @Valid @RequestBody LeadRequest request,
-            Authentication authentication
-    ) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(leadService.createLead(request, isAdmin(authentication)));
+    public ResponseEntity<LeadResponse> createLead(@Valid @RequestBody LeadRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(leadService.createLead(request));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<LeadResponse> updateLead(
             @PathVariable String id,
-            @Valid @RequestBody LeadRequest request,
-            Authentication authentication
+            @Valid @RequestBody LeadRequest request
     ) {
-        return ResponseEntity.ok(leadService.updateLead(id, request, isAdmin(authentication)));
+        return ResponseEntity.ok(leadService.updateLead(id, request));
     }
 
     @PatchMapping("/{id}/status")
@@ -85,14 +80,17 @@ public class LeadController {
         return ResponseEntity.ok(leadService.updateLeadStatus(id, request.leadStatus()));
     }
 
+    @PatchMapping("/{id}/assign")
+    public ResponseEntity<LeadResponse> assignLead(
+            @PathVariable String id,
+            @RequestBody LeadAssignmentRequest request
+    ) {
+        return ResponseEntity.ok(leadService.assignLead(id, request.assignedToUserId()));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteLead(@PathVariable String id) {
         leadService.deleteLead(id);
         return ResponseEntity.noContent().build();
-    }
-
-    private boolean isAdmin(Authentication authentication) {
-        return authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
     }
 }

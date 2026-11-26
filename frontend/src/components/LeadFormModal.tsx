@@ -13,7 +13,7 @@ import {
 
 interface LeadFormModalProps {
   editingLead: Lead | null;
-  isAdmin: boolean;
+  currentUserId: string;
   assignees: UserOption[];
   onClose: () => void;
   onSubmit: (payload: LeadPayload, editingId?: string) => Promise<void>;
@@ -33,7 +33,7 @@ const EMPTY_FORM: LeadPayload = {
 
 export function LeadFormModal({
   editingLead,
-  isAdmin,
+  currentUserId,
   assignees,
   onClose,
   onSubmit,
@@ -51,7 +51,10 @@ export function LeadFormModal({
           notes: editingLead.notes ?? '',
           assignedToUserId: editingLead.assignedToUserId,
         }
-      : EMPTY_FORM
+      : {
+          ...EMPTY_FORM,
+          assignedToUserId: currentUserId || null,
+        }
   );
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -294,7 +297,7 @@ export function LeadFormModal({
               </select>
             </div>
 
-            <div className={isAdmin ? '' : 'sm:col-span-2'}>
+            <div>
               <label
                 htmlFor="lead-followup"
                 className="block text-sm font-medium text-slate-700 mb-1"
@@ -312,34 +315,32 @@ export function LeadFormModal({
               />
             </div>
 
-            {isAdmin && (
-              <div>
-                <label
-                  htmlFor="lead-assignee"
-                  className="block text-sm font-medium text-slate-700 mb-1"
-                >
-                  Assigned Owner
-                </label>
-                <select
-                  id="lead-assignee"
-                  value={form.assignedToUserId ?? ''}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      assignedToUserId: e.target.value || null,
-                    })
-                  }
-                  className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-                >
-                  <option value="">Unassigned</option>
-                  {assignees.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.fullName} ({u.role})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+            <div>
+              <label
+                htmlFor="lead-assignee"
+                className="block text-sm font-medium text-slate-700 mb-1"
+              >
+                Assigned Owner
+              </label>
+              <select
+                id="lead-assignee"
+                value={form.assignedToUserId ?? ''}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    assignedToUserId: e.target.value || null,
+                  })
+                }
+                className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+              >
+                <option value="">Unassigned</option>
+                {assignees.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.fullName} ({u.role})
+                  </option>
+                ))}
+              </select>
+            </div>
 
             <div className="sm:col-span-2">
               <label

@@ -127,35 +127,28 @@ export function LeadCardGrid({
               </div>
 
               <div className="mt-3">
-                {isAdmin ? (
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="text-slate-500 flex items-center gap-1">
-                      <User className="w-3.5 h-3.5 text-slate-400" />
-                      Owner:
-                    </span>
-                    <select
-                      aria-label={`Assign owner for ${lead.fullName}`}
-                      value={lead.assignedToUserId ?? ''}
-                      disabled={isUpdatingOwner}
-                      onChange={(e) =>
-                        void onOwnerChange(lead.id, e.target.value || null)
-                      }
-                      className="text-xs rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer disabled:opacity-50"
-                    >
-                      <option value="">Unassigned</option>
-                      {assignees.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.fullName}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                ) : (
-                  <p className="text-xs text-slate-500 flex items-center gap-1.5">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="text-slate-500 flex items-center gap-1">
                     <User className="w-3.5 h-3.5 text-slate-400" />
-                    Owner: <span className="font-medium text-slate-700">{lead.assignedToName || 'Unassigned'}</span>
-                  </p>
-                )}
+                    Owner:
+                  </span>
+                  <select
+                    aria-label={`Assign owner for ${lead.fullName}`}
+                    value={lead.assignedToUserId ?? ''}
+                    disabled={isUpdatingOwner}
+                    onChange={(e) =>
+                      void onOwnerChange(lead.id, e.target.value || null)
+                    }
+                    className="text-xs rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer disabled:opacity-50"
+                  >
+                    <option value="">Unassigned</option>
+                    {assignees.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.fullName}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               {lead.notes && (

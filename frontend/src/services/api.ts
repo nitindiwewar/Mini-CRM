@@ -203,7 +203,7 @@ export async function assignLeadOwner(
   leadId: string,
   assignedToUserId: string | null
 ): Promise<Lead> {
-  return request<Lead>(`/api/admin/leads/${leadId}/assign`, {
+  return request<Lead>(`/api/leads/${leadId}/assign`, {
     method: 'PATCH',
     body: JSON.stringify({ assignedToUserId }),
   });

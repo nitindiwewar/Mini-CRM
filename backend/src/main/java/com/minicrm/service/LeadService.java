@@ -143,25 +143,21 @@ public class LeadService {
         return toResponseWithAssignee(lead);
     }
 
-    public LeadResponse createLead(LeadRequest request, boolean isAdmin) {
+    public LeadResponse createLead(LeadRequest request) {
         Instant now = Instant.now();
         Lead lead = new Lead();
         applyRequest(lead, request);
-        if (isAdmin) {
-            lead.setAssignedToUserId(validateAssigneeId(request.assignedToUserId()));
-        }
+        lead.setAssignedToUserId(validateAssigneeId(request.assignedToUserId()));
         lead.setCreatedDate(now);
         lead.setUpdatedAt(now);
 
         return toResponseWithAssignee(leadRepository.save(lead));
     }
 
-    public LeadResponse updateLead(String id, LeadRequest request, boolean isAdmin) {
+    public LeadResponse updateLead(String id, LeadRequest request) {
         Lead lead = findOrThrow(id);
         applyRequest(lead, request);
-        if (isAdmin) {
-            lead.setAssignedToUserId(validateAssigneeId(request.assignedToUserId()));
-        }
+        lead.setAssignedToUserId(validateAssigneeId(request.assignedToUserId()));
         lead.setUpdatedAt(Instant.now());
 
         return toResponseWithAssignee(leadRepository.save(lead));

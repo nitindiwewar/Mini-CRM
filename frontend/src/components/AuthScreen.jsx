@@ -81,9 +81,9 @@ export function AuthScreen({ onAuthenticated }) {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6">
+    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-md">
-        <div className="flex items-center justify-center gap-3 mb-6">
+        <div className="flex items-center justify-center gap-3 mb-5 sm:mb-6">
           <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs">
             <Layers className="w-5 h-5" />
           </div>
@@ -93,7 +93,7 @@ export function AuthScreen({ onAuthenticated }) {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-7 sm:p-8">
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8">
           <h2 className="text-xl font-bold text-slate-900">
             {mode === 'login' ? 'Sign in' : 'Create account'}
           </h2>
@@ -234,8 +234,8 @@ export function AuthScreen({ onAuthenticated }) {
             </button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-slate-100">
-            <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+          <div className="mt-5 sm:mt-6 pt-4 sm:pt-5 border-t border-slate-100">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 border border-slate-200 p-3 sm:p-3.5">
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 shrink-0" />

@@ -5,7 +5,7 @@ export function ToastBanner({ toast, onDismiss }) {
 
   const isSuccess = toast.type === 'success';
   return (
-    <div className="fixed bottom-5 right-5 z-50 max-w-sm">
+    <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-5 sm:right-5 z-50 sm:max-w-sm">
       <div
         role="status"
         className={`flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium ${

@@ -110,7 +110,7 @@ export function LeadFormModal({
       disabled={submitting}
       onClose={onClose}
     >
-      <form onSubmit={handleSubmit} className="p-6 overflow-y-auto min-h-0 flex-1 space-y-4" noValidate>
+      <form onSubmit={handleSubmit} className="p-4 sm:p-6 overflow-y-auto min-h-0 flex-1 space-y-4" noValidate>
         {errorMessage && (
           <div
             role="alert"

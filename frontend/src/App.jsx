@@ -81,14 +81,14 @@ function ProtectedShell({
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <NavLink to="/leads" className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs">
-                <Layers className="w-5 h-5" />
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-0 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            <NavLink to="/leads" className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+                <Layers className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <div>
-                <span className="text-base font-bold tracking-tight text-slate-900">
+                <span className="text-sm sm:text-base font-bold tracking-tight text-slate-900">
                   Mini CRM
                 </span>
                 <span className="hidden lg:inline-block ml-2 text-xs font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
@@ -100,7 +100,7 @@ function ProtectedShell({
             {isAdmin && (
               <nav
                 aria-label="Workspace sections"
-                className="flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200"
+                className="hidden md:flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200"
               >
                 <NavLink
                   to="/leads"
@@ -132,7 +132,7 @@ function ProtectedShell({
             )}
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 text-xs text-slate-700">
               {isAdmin ? (
                 <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
@@ -149,10 +149,11 @@ function ProtectedShell({
               <button
                 type="button"
                 onClick={onOpenNewLead}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-xs transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>Add Lead</span>
+                <span className="sm:hidden">Add</span>
+                <span className="hidden sm:inline">Add Lead</span>
               </button>
             )}
 
@@ -160,16 +161,57 @@ function ProtectedShell({
               type="button"
               onClick={() => void onLogout()}
               title="Sign out"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition cursor-pointer"
+              aria-label="Logout"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium transition cursor-pointer"
             >
               <LogOut className="w-4 h-4 text-slate-500" />
               <span className="hidden sm:inline">Logout</span>
             </button>
           </div>
         </div>
+
+        {/* Mobile Admin Navigation Row */}
+        {isAdmin && (
+          <div className="md:hidden border-t border-slate-100 px-3 py-2 flex items-center justify-between gap-2 bg-slate-50/70">
+            <nav
+              aria-label="Mobile workspace sections"
+              className="grid grid-cols-2 flex-1 p-0.5 rounded-xl bg-slate-200/70"
+            >
+              <NavLink
+                to="/leads"
+                className={({ isActive }) =>
+                  `inline-flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+                    isActive
+                      ? 'bg-white text-slate-900 shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`
+                }
+              >
+                <CheckSquare className="w-3.5 h-3.5" />
+                Leads
+              </NavLink>
+              <NavLink
+                to="/admin/users"
+                className={({ isActive }) =>
+                  `inline-flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+                    isActive
+                      ? 'bg-white text-slate-900 shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`
+                }
+              >
+                <Users className="w-3.5 h-3.5" />
+                Users
+              </NavLink>
+            </nav>
+            <span className="text-[11px] font-semibold text-slate-600 px-2 py-1 rounded-lg bg-white border border-slate-200 truncate max-w-[120px]">
+              {user.fullName}
+            </span>
+          </div>
+        )}
       </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-4 sm:space-y-6">
         <Outlet />
       </main>
     </div>
@@ -587,12 +629,12 @@ export function App() {
 
   const leadsDashboardView = (
     <>
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+      <div className="flex items-end justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             Lead Dashboard
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
             Manage potential customers, track lead status, and organize follow-ups.
           </p>
         </div>
@@ -600,10 +642,10 @@ export function App() {
           type="button"
           onClick={() => void refreshDashboard()}
           disabled={loadingLeads}
-          className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-600 transition cursor-pointer"
+          className="shrink-0 inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-600 transition cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loadingLeads ? 'animate-spin' : ''}`} />
-          Refresh
+          <span className="hidden sm:inline">Refresh</span>
         </button>
       </div>
 
@@ -616,10 +658,10 @@ export function App() {
       {/* Search, Filter & View Controls */}
       <section
         aria-label="Search and filter leads"
-        className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3"
+        className="bg-white rounded-xl sm:rounded-2xl border border-slate-200 p-3 sm:p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 sm:gap-3"
       >
-        <div className="flex-1 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
-          <div className="relative flex-1 min-w-[200px]">
+        <div className="flex-1 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-3">
+          <div className="relative col-span-2 sm:flex-1 sm:min-w-[200px]">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="search"
@@ -635,7 +677,7 @@ export function App() {
             aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+            className="w-full sm:w-auto px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
           >
             <option value="">All Statuses</option>
             {LEAD_STATUS_OPTIONS.map((opt) => (
@@ -649,7 +691,7 @@ export function App() {
             aria-label="Filter by source"
             value={sourceFilter}
             onChange={(e) => setSourceFilter(e.target.value)}
-            className="px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+            className="w-full sm:w-auto px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
           >
             <option value="">All Sources</option>
             {LEAD_SOURCE_OPTIONS.map((opt) => (
@@ -663,7 +705,7 @@ export function App() {
             aria-label="Filter by owner"
             value={ownerFilter}
             onChange={(e) => setOwnerFilter(e.target.value)}
-            className="px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+            className="col-span-2 sm:col-span-1 w-full sm:w-auto px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
           >
             <option value="">All Owners</option>
             <option value="unassigned">Unassigned</option>
@@ -675,7 +717,7 @@ export function App() {
           </select>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between xl:justify-end gap-2.5">
+        <div className="flex flex-wrap items-center justify-between xl:justify-end gap-2">
           {hasActiveFilters && (
             <button
               type="button"
@@ -687,13 +729,13 @@ export function App() {
             </button>
           )}
 
-          <div className="inline-flex items-center gap-1.5">
-            <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
+          <div className="inline-flex items-center gap-1.5 flex-1 sm:flex-initial">
+            <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <select
               aria-label="Sort leads"
               value={sortOption}
               onChange={(e) => setSortOption(e.target.value)}
-              className="px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+              className="w-full sm:w-auto px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
             >
               <option value="createdDate:desc">Newest First</option>
               <option value="createdDate:asc">Oldest First</option>
@@ -706,7 +748,7 @@ export function App() {
           <div
             role="group"
             aria-label="Lead view layout"
-            className="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200"
+            className="hidden md:inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200"
           >
             <button
               type="button"
@@ -868,23 +910,46 @@ export function App() {
           </div>
         </div>
       ) : viewMode === 'table' ? (
-        <LeadTable
-          leads={leads}
-          isAdmin={isAdmin}
-          assignees={assignees}
-          selectedLeadIds={selectedLeadIds}
-          updatingStatusId={updatingStatusId}
-          updatingOwnerId={updatingOwnerId}
-          onToggleSelect={toggleSelectLead}
-          onToggleSelectAll={toggleSelectAllLeads}
-          onStatusChange={handleQuickStatusChange}
-          onOwnerChange={handleQuickOwnerChange}
-          onEdit={(lead) => {
-            setEditingLead(lead);
-            setIsFormOpen(true);
-          }}
-          onDelete={setLeadToDelete}
-        />
+        <>
+          {/* Mobile & Small Tablet always get responsive cards; md+ uses table */}
+          <div className="md:hidden">
+            <LeadCardGrid
+              leads={leads}
+              isAdmin={isAdmin}
+              assignees={assignees}
+              selectedLeadIds={selectedLeadIds}
+              updatingStatusId={updatingStatusId}
+              updatingOwnerId={updatingOwnerId}
+              onToggleSelect={toggleSelectLead}
+              onStatusChange={handleQuickStatusChange}
+              onOwnerChange={handleQuickOwnerChange}
+              onEdit={(lead) => {
+                setEditingLead(lead);
+                setIsFormOpen(true);
+              }}
+              onDelete={setLeadToDelete}
+            />
+          </div>
+          <div className="hidden md:block">
+            <LeadTable
+              leads={leads}
+              isAdmin={isAdmin}
+              assignees={assignees}
+              selectedLeadIds={selectedLeadIds}
+              updatingStatusId={updatingStatusId}
+              updatingOwnerId={updatingOwnerId}
+              onToggleSelect={toggleSelectLead}
+              onToggleSelectAll={toggleSelectAllLeads}
+              onStatusChange={handleQuickStatusChange}
+              onOwnerChange={handleQuickOwnerChange}
+              onEdit={(lead) => {
+                setEditingLead(lead);
+                setIsFormOpen(true);
+              }}
+              onDelete={setLeadToDelete}
+            />
+          </div>
+        </>
       ) : (
         <LeadCardGrid
           leads={leads}

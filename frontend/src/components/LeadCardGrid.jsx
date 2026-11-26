@@ -22,14 +22,14 @@ export function LeadCardGrid({
   onDelete,
 }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
       {leads.map((lead) => {
         const isSelected = selectedLeadIds.includes(lead.id);
 
         return (
           <article
             key={lead.id}
-            className={`bg-white rounded-2xl border p-5 shadow-2xs hover:shadow-sm transition flex flex-col justify-between gap-4 ${
+            className={`bg-white rounded-xl sm:rounded-2xl border p-3.5 sm:p-5 shadow-2xs hover:shadow-sm transition flex flex-col justify-between gap-3.5 sm:gap-4 ${
               isSelected ? 'border-indigo-400 ring-2 ring-indigo-500/20' : 'border-slate-200'
             }`}
           >

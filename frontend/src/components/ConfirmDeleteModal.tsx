@@ -1,20 +1,35 @@
+import { useEffect, type ReactNode } from 'react';
 import { AlertTriangle } from 'lucide-react';
-import type { Lead } from '../types/crm';
 
 interface ConfirmDeleteModalProps {
-  lead: Lead | null;
+  isOpen: boolean;
+  title: string;
+  description: ReactNode;
+  confirmLabel?: string;
   deleting: boolean;
   onCancel: () => void;
   onConfirm: () => Promise<void>;
 }
 
 export function ConfirmDeleteModal({
-  lead,
+  isOpen,
+  title,
+  description,
+  confirmLabel = 'Delete',
   deleting,
   onCancel,
   onConfirm,
 }: ConfirmDeleteModalProps) {
-  if (!lead) return null;
+  useEffect(() => {
+    if (!isOpen) return;
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !deleting) onCancel();
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, deleting, onCancel]);
+
+  if (!isOpen) return null;
 
   return (
     <div
@@ -26,7 +41,7 @@ export function ConfirmDeleteModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby="delete-modal-title"
+        aria-labelledby="confirm-delete-modal-title"
         className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-6"
       >
         <div className="flex items-start gap-4">
@@ -34,15 +49,10 @@ export function ConfirmDeleteModal({
             <AlertTriangle className="w-5 h-5" />
           </div>
           <div>
-            <h3 id="delete-modal-title" className="text-base font-bold text-slate-900">
-              Delete Lead
+            <h3 id="confirm-delete-modal-title" className="text-base font-bold text-slate-900">
+              {title}
             </h3>
-            <p className="mt-1.5 text-sm text-slate-600">
-              Are you sure you want to permanently remove{' '}
-              <span className="font-semibold text-slate-900">{lead.fullName}</span> from{' '}
-              <span className="font-semibold text-slate-900">{lead.companyName}</span>?
-              This action cannot be undone.
-            </p>
+            <p className="mt-1.5 text-sm text-slate-600">{description}</p>
           </div>
         </div>
 
@@ -61,7 +71,7 @@ export function ConfirmDeleteModal({
             disabled={deleting}
             className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-sm font-semibold shadow-xs transition cursor-pointer"
           >
-            {deleting ? 'Deleting...' : 'Delete Lead'}
+            {deleting ? 'Deleting...' : confirmLabel}
           </button>
         </div>
       </div>

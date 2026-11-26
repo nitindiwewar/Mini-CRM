@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { ApiClientError, login, register } from '../services/api';
 import type { AuthResponse } from '../types/crm';
+import { isValidEmail } from '../utils/formatters';
 
 interface AuthScreenProps {
   onAuthenticated: (auth: AuthResponse) => void;
@@ -54,7 +55,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
     if (mode === 'register' && fullName.trim().length < 2) {
       clientErrors.fullName = 'Full name must be at least 2 characters.';
     }
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (!isValidEmail(email)) {
       clientErrors.email = 'Please enter a valid email address.';
     }
     if (mode === 'register' && password.length < 8) {

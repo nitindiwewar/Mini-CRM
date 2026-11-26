@@ -3,18 +3,13 @@ package com.minicrm.service;
 import com.minicrm.dto.AuthResponse;
 import com.minicrm.dto.LoginRequest;
 import com.minicrm.dto.RegisterRequest;
-import com.minicrm.exception.DuplicateResourceException;
 import com.minicrm.exception.ResourceNotFoundException;
 import com.minicrm.model.User;
 import com.minicrm.repository.UserRepository;
 import com.minicrm.security.JwtService;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
-import java.time.Instant;
-import java.util.Locale;
 
 /**
  * Handles user registration, login authentication, and profile retrieval.
@@ -23,24 +18,24 @@ import java.util.Locale;
 public class AuthService {
 
     private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
+    private final AdminUserService adminUserService;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
 
     public AuthService(
             UserRepository userRepository,
-            PasswordEncoder passwordEncoder,
+            AdminUserService adminUserService,
             AuthenticationManager authenticationManager,
             JwtService jwtService
     ) {
         this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
+        this.adminUserService = adminUserService;
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
     }
 
     public AuthResponse login(LoginRequest request) {
-        String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
+        String normalizedEmail = AdminUserService.normalizeEmail(request.email());
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(normalizedEmail, request.password())
         );
@@ -53,19 +48,13 @@ public class AuthService {
     }
 
     public AuthResponse register(RegisterRequest request) {
-        String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
-        if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
-            throw new DuplicateResourceException("An account with this email address already exists.");
-        }
-
-        User user = new User();
-        user.setFullName(request.fullName().trim());
-        user.setEmail(normalizedEmail);
-        user.setPasswordHash(passwordEncoder.encode(request.password()));
-        user.setRole("USER");
-        user.setCreatedAt(Instant.now());
-
-        User saved = userRepository.save(user);
+        User saved = adminUserService.createUserAccount(
+                request.fullName(),
+                request.email(),
+                request.password(),
+                "USER",
+                true
+        );
         String token = jwtService.generateToken(saved.getId(), saved.getEmail(), saved.getRole());
         return new AuthResponse(token, AuthResponse.UserSummary.from(saved));
     }

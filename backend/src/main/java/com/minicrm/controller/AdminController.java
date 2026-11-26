@@ -5,8 +5,6 @@ import com.minicrm.dto.AdminUpdateUserRequest;
 import com.minicrm.dto.AdminUserResponse;
 import com.minicrm.dto.BulkLeadDeleteRequest;
 import com.minicrm.dto.BulkLeadUpdateRequest;
-import com.minicrm.dto.LeadAssignmentRequest;
-import com.minicrm.dto.LeadResponse;
 import com.minicrm.service.AdminUserService;
 import com.minicrm.service.LeadService;
 import jakarta.validation.Valid;
@@ -28,7 +26,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Administrator-only endpoints for adjusting CRM users and lead assignments/bulk updates.
+ * Administrator-only endpoints for adjusting CRM users and bulk lead updates.
  */
 @RestController
 @RequestMapping("/api/admin")
@@ -66,14 +64,6 @@ public class AdminController {
     public ResponseEntity<Void> deleteUser(@PathVariable String id, Authentication authentication) {
         adminUserService.deleteUser(id, authentication.getName());
         return ResponseEntity.noContent().build();
-    }
-
-    @PatchMapping("/leads/{id}/assign")
-    public ResponseEntity<LeadResponse> assignLead(
-            @PathVariable String id,
-            @RequestBody LeadAssignmentRequest request
-    ) {
-        return ResponseEntity.ok(leadService.assignLead(id, request.assignedToUserId()));
     }
 
     @PatchMapping("/leads/bulk-update")

@@ -182,6 +182,7 @@ Open `http://127.0.0.1:5173` (or `http://localhost:5173`) in your browser.
 | `POST` | `/api/leads` | Create a new lead (validated) |
 | `PUT` | `/api/leads/{id}` | Update full lead details and status (validated) |
 | `PATCH` | `/api/leads/{id}/status` | Update only the lead's status |
+| `PATCH` | `/api/leads/{id}/assign` | Assign or unassign a lead owner |
 | `DELETE` | `/api/leads/{id}` | Delete a lead by ID |
 
 ### Admin & Team Endpoints (`/api/admin`, `/api/users`)
@@ -192,7 +193,6 @@ Open `http://127.0.0.1:5173` (or `http://localhost:5173`) in your browser.
 | `POST` | `/api/admin/users` | `ROLE_ADMIN` | Create a new user or admin account |
 | `PUT` | `/api/admin/users/{id}` | `ROLE_ADMIN` | Adjust user name, email, role, active status, or password |
 | `DELETE` | `/api/admin/users/{id}` | `ROLE_ADMIN` | Delete a user and unassign their leads |
-| `PATCH` | `/api/admin/leads/{id}/assign` | `ROLE_ADMIN` | Assign or unassign a lead owner |
 | `PATCH` | `/api/admin/leads/bulk-update` | `ROLE_ADMIN` | Bulk-update status and/or owner for selected leads |
 | `POST` | `/api/admin/leads/bulk-delete` | `ROLE_ADMIN` | Bulk-delete selected leads |
 

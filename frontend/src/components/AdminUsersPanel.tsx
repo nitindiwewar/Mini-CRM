@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   Pencil,
   Plus,
   Search,
@@ -18,6 +17,7 @@ import type {
 } from '../types/crm';
 import { formatCreatedDate, getInitials } from '../utils/formatters';
 import { AdminUserModal } from './AdminUserModal';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 interface AdminUsersPanelProps {
   users: AdminUser[];
@@ -71,6 +71,33 @@ export function AdminUsersPanel({
     return { total, admins, active, assignedLeads };
   }, [users]);
 
+  const summaryCards = [
+    {
+      label: 'Total Users',
+      value: summary.total,
+      icon: Users,
+      iconClass: 'bg-indigo-50 text-indigo-600',
+    },
+    {
+      label: 'Active Accounts',
+      value: summary.active,
+      icon: UserCheck,
+      iconClass: 'bg-emerald-50 text-emerald-600',
+    },
+    {
+      label: 'Administrators',
+      value: summary.admins,
+      icon: ShieldCheck,
+      iconClass: 'bg-amber-50 text-amber-600',
+    },
+    {
+      label: 'Assigned Leads',
+      value: summary.assignedLeads,
+      icon: UserX,
+      iconClass: 'bg-sky-50 text-sky-600',
+    },
+  ];
+
   async function confirmDelete() {
     if (!userToDelete) return;
     setDeleting(true);
@@ -108,53 +135,25 @@ export function AdminUsersPanel({
 
       {/* User KPI Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex items-start justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Total Users
-            </p>
-            <p className="mt-2 text-3xl font-bold text-slate-900">{summary.total}</p>
-          </div>
-          <div className="p-2.5 rounded-xl bg-indigo-50 text-indigo-600">
-            <Users className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex items-start justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Active Accounts
-            </p>
-            <p className="mt-2 text-3xl font-bold text-slate-900">{summary.active}</p>
-          </div>
-          <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-600">
-            <UserCheck className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex items-start justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Administrators
-            </p>
-            <p className="mt-2 text-3xl font-bold text-slate-900">{summary.admins}</p>
-          </div>
-          <div className="p-2.5 rounded-xl bg-amber-50 text-amber-600">
-            <ShieldCheck className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex items-start justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Assigned Leads
-            </p>
-            <p className="mt-2 text-3xl font-bold text-slate-900">{summary.assignedLeads}</p>
-          </div>
-          <div className="p-2.5 rounded-xl bg-sky-50 text-sky-600">
-            <UserX className="w-5 h-5" />
-          </div>
-        </div>
+        {summaryCards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <div
+              key={card.label}
+              className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex items-start justify-between"
+            >
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  {card.label}
+                </p>
+                <p className="mt-2 text-3xl font-bold text-slate-900">{card.value}</p>
+              </div>
+              <div className={`p-2.5 rounded-xl ${card.iconClass}`}>
+                <Icon className="w-5 h-5" />
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       {/* Filters */}
@@ -340,57 +339,23 @@ export function AdminUsersPanel({
         />
       )}
 
-      {userToDelete && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4"
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !deleting) setUserToDelete(null);
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-user-modal-title"
-            className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-6"
-          >
-            <div className="flex items-start gap-4">
-              <div className="p-2.5 rounded-xl bg-rose-50 text-rose-600 shrink-0">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 id="delete-user-modal-title" className="text-base font-bold text-slate-900">
-                  Delete User Account
-                </h3>
-                <p className="mt-1.5 text-sm text-slate-600">
-                  Remove{' '}
-                  <span className="font-semibold text-slate-900">
-                    {userToDelete.fullName}
-                  </span>{' '}
-                  ({userToDelete.email})? Any leads currently assigned to this user will become unassigned.
-                </p>
-              </div>
-            </div>
-            <div className="mt-6 flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setUserToDelete(null)}
-                disabled={deleting}
-                className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => void confirmDelete()}
-                disabled={deleting}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-sm font-semibold cursor-pointer"
-              >
-                {deleting ? 'Deleting...' : 'Delete User'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDeleteModal
+        isOpen={Boolean(userToDelete)}
+        title="Delete User Account"
+        description={
+          userToDelete ? (
+            <>
+              Remove{' '}
+              <span className="font-semibold text-slate-900">{userToDelete.fullName}</span>{' '}
+              ({userToDelete.email})? Any leads currently assigned to this user will become unassigned.
+            </>
+          ) : null
+        }
+        confirmLabel="Delete User"
+        deleting={deleting}
+        onCancel={() => setUserToDelete(null)}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

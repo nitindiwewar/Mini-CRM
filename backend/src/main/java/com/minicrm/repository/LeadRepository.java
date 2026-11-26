@@ -16,6 +16,4 @@ public interface LeadRepository extends MongoRepository<Lead, String> {
     long countByAssignedToUserId(String assignedToUserId);
 
     List<Lead> findByAssignedToUserId(String assignedToUserId);
-
-    boolean existsByEmailIgnoreCase(String email);
 }

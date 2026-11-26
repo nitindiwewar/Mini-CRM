@@ -1,6 +1,7 @@
 package com.minicrm.security;
 
 import com.minicrm.dto.ApiErrorResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -23,6 +24,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import tools.jackson.databind.ObjectMapper;
 
+import java.io.IOException;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
@@ -59,32 +61,18 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(ex -> ex
-                        .authenticationEntryPoint((request, response, authException) -> {
-                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                            ApiErrorResponse body = new ApiErrorResponse(
-                                    Instant.now(),
-                                    HttpStatus.UNAUTHORIZED.value(),
-                                    HttpStatus.UNAUTHORIZED.getReasonPhrase(),
-                                    "Authentication is required to access this resource.",
-                                    request.getRequestURI(),
-                                    Map.of()
-                            );
-                            response.getWriter().write(objectMapper.writeValueAsString(body));
-                        })
-                        .accessDeniedHandler((request, response, accessDeniedException) -> {
-                            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                            ApiErrorResponse body = new ApiErrorResponse(
-                                    Instant.now(),
-                                    HttpStatus.FORBIDDEN.value(),
-                                    HttpStatus.FORBIDDEN.getReasonPhrase(),
-                                    "Administrator privileges are required to perform this action.",
-                                    request.getRequestURI(),
-                                    Map.of()
-                            );
-                            response.getWriter().write(objectMapper.writeValueAsString(body));
-                        })
+                        .authenticationEntryPoint((request, response, authException) -> writeJsonError(
+                                request,
+                                response,
+                                HttpStatus.UNAUTHORIZED,
+                                "Authentication is required to access this resource."
+                        ))
+                        .accessDeniedHandler((request, response, accessDeniedException) -> writeJsonError(
+                                request,
+                                response,
+                                HttpStatus.FORBIDDEN,
+                                "Administrator privileges are required to perform this action."
+                        ))
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
@@ -117,5 +105,24 @@ public class SecurityConfig {
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
         return configuration.getAuthenticationManager();
+    }
+
+    private void writeJsonError(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            HttpStatus status,
+            String message
+    ) throws IOException {
+        response.setStatus(status.value());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        ApiErrorResponse body = new ApiErrorResponse(
+                Instant.now(),
+                status.value(),
+                status.getReasonPhrase(),
+                message,
+                request.getRequestURI(),
+                Map.of()
+        );
+        response.getWriter().write(objectMapper.writeValueAsString(body));
     }
 }

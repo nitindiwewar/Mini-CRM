@@ -95,6 +95,7 @@ export function App() {
   const [bulkStatus, setBulkStatus] = useState<LeadStatus | ''>('');
   const [bulkOwner, setBulkOwner] = useState<string>('__UNCHANGED__');
   const [applyingBulk, setApplyingBulk] = useState(false);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingLead, setEditingLead] = useState<Lead | null>(null);
@@ -156,55 +157,38 @@ export function App() {
     showToast('error', 'Your session expired. Please sign in again.');
   }, [showToast]);
 
-  const loadAssignees = useCallback(async () => {
-    if (!user) return;
-    try {
-      const list = await fetchAssignees();
-      setAssignees(list);
-    } catch (err) {
-      if (err instanceof ApiClientError && err.status === 401) {
-        handleUnauthorized();
-      }
-    }
-  }, [user, handleUnauthorized]);
-
-  const loadAdminUsers = useCallback(async () => {
-    if (!user || user.role !== 'ADMIN') return;
-    setLoadingUsers(true);
-    try {
-      const usersData = await fetchAdminUsers();
-      setAdminUsers(usersData);
-    } catch (err) {
+  const handleApiError = useCallback(
+    (err: unknown, fallbackMessage: string) => {
       if (err instanceof ApiClientError && err.status === 401) {
         handleUnauthorized();
         return;
       }
-      showToast(
-        'error',
-        err instanceof Error ? err.message : 'Unable to load user accounts.'
-      );
-    } finally {
-      setLoadingUsers(false);
-    }
-  }, [user, handleUnauthorized, showToast]);
+      showToast('error', err instanceof Error ? err.message : fallbackMessage);
+    },
+    [handleUnauthorized, showToast]
+  );
 
-  const loadDashboardData = useCallback(async () => {
+  const fetchLeadsAndStats = useCallback(async () => {
+    const [sortBy, sortDir] = sortOption.split(':') as [string, 'asc' | 'desc'];
+    return Promise.all([
+      fetchLeads({
+        search: debouncedSearch,
+        status: statusFilter,
+        source: sourceFilter,
+        assignedTo: ownerFilter,
+        sortBy,
+        sortDir,
+      }),
+      fetchLeadStats(),
+    ]);
+  }, [debouncedSearch, statusFilter, sourceFilter, ownerFilter, sortOption]);
+
+  const refreshDashboard = useCallback(async () => {
     if (!user) return;
     setLoadingLeads(true);
     setLoadError(null);
-    const [sortBy, sortDir] = sortOption.split(':') as [string, 'asc' | 'desc'];
     try {
-      const [leadsData, statsData] = await Promise.all([
-        fetchLeads({
-          search: debouncedSearch,
-          status: statusFilter,
-          source: sourceFilter,
-          assignedTo: ownerFilter,
-          sortBy,
-          sortDir,
-        }),
-        fetchLeadStats(),
-      ]);
+      const [leadsData, statsData] = await fetchLeadsAndStats();
       setLeads(leadsData);
       setStats(statsData);
       setSelectedLeadIds((prev) =>
@@ -221,29 +205,72 @@ export function App() {
     } finally {
       setLoadingLeads(false);
     }
-  }, [
-    user,
-    debouncedSearch,
-    statusFilter,
-    sourceFilter,
-    ownerFilter,
-    sortOption,
-    handleUnauthorized,
-  ]);
+  }, [user, fetchLeadsAndStats, handleUnauthorized]);
 
-  useEffect(() => {
-    void loadDashboardData();
-  }, [loadDashboardData]);
-
-  useEffect(() => {
-    void loadAssignees();
-  }, [loadAssignees]);
-
-  useEffect(() => {
-    if (isAdmin && activeTab === 'users') {
-      void loadAdminUsers();
+  const refreshAssignees = useCallback(async () => {
+    if (!user) return;
+    try {
+      setAssignees(await fetchAssignees());
+    } catch (err) {
+      if (err instanceof ApiClientError && err.status === 401) {
+        handleUnauthorized();
+      }
     }
-  }, [isAdmin, activeTab, loadAdminUsers]);
+  }, [user, handleUnauthorized]);
+
+  const refreshAdminUsers = useCallback(async () => {
+    if (!user || user.role !== 'ADMIN') return;
+    setLoadingUsers(true);
+    try {
+      setAdminUsers(await fetchAdminUsers());
+    } catch (err) {
+      handleApiError(err, 'Unable to load user accounts.');
+    } finally {
+      setLoadingUsers(false);
+    }
+  }, [user, handleApiError]);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    async function syncDashboard() {
+      await Promise.resolve();
+      if (!active) return;
+      await refreshDashboard();
+    }
+    void syncDashboard();
+    return () => {
+      active = false;
+    };
+  }, [user, refreshDashboard]);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    async function syncAssignees() {
+      await Promise.resolve();
+      if (!active) return;
+      await refreshAssignees();
+    }
+    void syncAssignees();
+    return () => {
+      active = false;
+    };
+  }, [user, refreshAssignees]);
+
+  useEffect(() => {
+    if (!isAdmin || activeTab !== 'users') return;
+    let active = true;
+    async function syncUsers() {
+      await Promise.resolve();
+      if (!active) return;
+      await refreshAdminUsers();
+    }
+    void syncUsers();
+    return () => {
+      active = false;
+    };
+  }, [isAdmin, activeTab, refreshAdminUsers]);
 
   function handleAuthenticated(auth: AuthResponse) {
     setStoredToken(auth.token);
@@ -273,8 +300,8 @@ export function App() {
         await createLead(payload);
         showToast('success', `Added ${payload.fullName} to leads`);
       }
-      await loadDashboardData();
-      if (isAdmin) void loadAdminUsers();
+      await refreshDashboard();
+      if (isAdmin) void refreshAdminUsers();
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 401) {
         handleUnauthorized();
@@ -288,18 +315,10 @@ export function App() {
     try {
       const updated = await updateLeadStatus(leadId, nextStatus);
       setLeads((prev) => prev.map((item) => (item.id === leadId ? updated : item)));
-      const latestStats = await fetchLeadStats();
-      setStats(latestStats);
+      setStats(await fetchLeadStats());
       showToast('success', `Moved ${updated.fullName} to ${nextStatus}`);
     } catch (err) {
-      if (err instanceof ApiClientError && err.status === 401) {
-        handleUnauthorized();
-        return;
-      }
-      showToast(
-        'error',
-        err instanceof Error ? err.message : 'Could not update lead status.'
-      );
+      handleApiError(err, 'Could not update lead status.');
     } finally {
       setUpdatingStatusId(null);
     }
@@ -317,17 +336,10 @@ export function App() {
           : `Unassigned ${updated.fullName}`
       );
       if (ownerFilter) {
-        await loadDashboardData();
+        await refreshDashboard();
       }
     } catch (err) {
-      if (err instanceof ApiClientError && err.status === 401) {
-        handleUnauthorized();
-        return;
-      }
-      showToast(
-        'error',
-        err instanceof Error ? err.message : 'Could not reassign lead owner.'
-      );
+      handleApiError(err, 'Could not reassign lead owner.');
     } finally {
       setUpdatingOwnerId(null);
     }
@@ -340,17 +352,10 @@ export function App() {
       await deleteLead(leadToDelete.id);
       showToast('success', `Removed ${leadToDelete.fullName}`);
       setLeadToDelete(null);
-      await loadDashboardData();
-      if (isAdmin) void loadAdminUsers();
+      await refreshDashboard();
+      if (isAdmin) void refreshAdminUsers();
     } catch (err) {
-      if (err instanceof ApiClientError && err.status === 401) {
-        handleUnauthorized();
-        return;
-      }
-      showToast(
-        'error',
-        err instanceof Error ? err.message : 'Failed to delete lead.'
-      );
+      handleApiError(err, 'Failed to delete lead.');
     } finally {
       setDeleting(false);
     }
@@ -393,38 +398,25 @@ export function App() {
       setSelectedLeadIds([]);
       setBulkStatus('');
       setBulkOwner('__UNCHANGED__');
-      await loadDashboardData();
+      await refreshDashboard();
     } catch (err) {
-      if (err instanceof ApiClientError && err.status === 401) {
-        handleUnauthorized();
-        return;
-      }
-      showToast(
-        'error',
-        err instanceof Error ? err.message : 'Bulk lead update failed.'
-      );
+      handleApiError(err, 'Bulk lead update failed.');
     } finally {
       setApplyingBulk(false);
     }
   }
 
-  async function handleBulkDelete() {
+  async function handleConfirmBulkDelete() {
     if (selectedLeadIds.length === 0) return;
     setApplyingBulk(true);
     try {
       const res = await bulkDeleteLeads(selectedLeadIds);
       showToast('success', `Deleted ${res.deletedCount} selected lead(s).`);
       setSelectedLeadIds([]);
-      await loadDashboardData();
+      setConfirmBulkDelete(false);
+      await refreshDashboard();
     } catch (err) {
-      if (err instanceof ApiClientError && err.status === 401) {
-        handleUnauthorized();
-        return;
-      }
-      showToast(
-        'error',
-        err instanceof Error ? err.message : 'Bulk delete failed.'
-      );
+      handleApiError(err, 'Bulk delete failed.');
     } finally {
       setApplyingBulk(false);
     }
@@ -433,7 +425,7 @@ export function App() {
   async function handleCreateAdminUser(payload: AdminCreateUserPayload) {
     const created = await createAdminUser(payload);
     showToast('success', `Created user ${created.fullName}`);
-    await Promise.all([loadAdminUsers(), loadAssignees()]);
+    await Promise.all([refreshAdminUsers(), refreshAssignees()]);
   }
 
   async function handleUpdateAdminUser(
@@ -443,10 +435,9 @@ export function App() {
     const updated = await updateAdminUser(userId, payload);
     showToast('success', `Updated ${updated.fullName}`);
     if (userId === user?.id) {
-      const refreshed = await fetchCurrentUser();
-      setUser(refreshed);
+      setUser(await fetchCurrentUser());
     }
-    await Promise.all([loadAdminUsers(), loadAssignees(), loadDashboardData()]);
+    await Promise.all([refreshAdminUsers(), refreshAssignees(), refreshDashboard()]);
   }
 
   async function handleDeleteAdminUser(target: AdminUser) {
@@ -456,12 +447,9 @@ export function App() {
       if (ownerFilter === target.id) {
         setOwnerFilter('');
       }
-      await Promise.all([loadAdminUsers(), loadAssignees(), loadDashboardData()]);
+      await Promise.all([refreshAdminUsers(), refreshAssignees(), refreshDashboard()]);
     } catch (err) {
-      showToast(
-        'error',
-        err instanceof Error ? err.message : 'Failed to delete user.'
-      );
+      handleApiError(err, 'Failed to delete user.');
     }
   }
 
@@ -618,7 +606,7 @@ export function App() {
               </div>
               <button
                 type="button"
-                onClick={() => void loadDashboardData()}
+                onClick={() => void refreshDashboard()}
                 disabled={loadingLeads}
                 className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-600 transition cursor-pointer"
               >
@@ -627,7 +615,6 @@ export function App() {
               </button>
             </div>
 
-            {/* KPI Cards & Pipeline Bar */}
             <StatsCards
               stats={stats}
               activeStatusFilter={statusFilter}
@@ -814,7 +801,7 @@ export function App() {
                   <button
                     type="button"
                     disabled={applyingBulk}
-                    onClick={() => void handleBulkDelete()}
+                    onClick={() => setConfirmBulkDelete(true)}
                     className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-60 text-white text-xs font-semibold transition cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -841,7 +828,7 @@ export function App() {
                 <span>{loadError}</span>
                 <button
                   type="button"
-                  onClick={() => void loadDashboardData()}
+                  onClick={() => void refreshDashboard()}
                   className="px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-xs font-semibold hover:bg-rose-100 cursor-pointer"
                 >
                   Retry
@@ -943,10 +930,38 @@ export function App() {
       )}
 
       <ConfirmDeleteModal
-        lead={leadToDelete}
+        isOpen={Boolean(leadToDelete)}
+        title="Delete Lead"
+        description={
+          leadToDelete ? (
+            <>
+              Are you sure you want to permanently remove{' '}
+              <span className="font-semibold text-slate-900">{leadToDelete.fullName}</span> from{' '}
+              <span className="font-semibold text-slate-900">{leadToDelete.companyName}</span>?
+              This action cannot be undone.
+            </>
+          ) : null
+        }
+        confirmLabel="Delete Lead"
         deleting={deleting}
         onCancel={() => setLeadToDelete(null)}
         onConfirm={handleConfirmDelete}
+      />
+
+      <ConfirmDeleteModal
+        isOpen={confirmBulkDelete}
+        title="Delete Selected Leads"
+        description={
+          <>
+            Permanently delete{' '}
+            <span className="font-semibold text-slate-900">{selectedLeadIds.length}</span>{' '}
+            selected lead(s)? This action cannot be undone.
+          </>
+        }
+        confirmLabel="Delete Selected"
+        deleting={applyingBulk}
+        onCancel={() => setConfirmBulkDelete(false)}
+        onConfirm={handleConfirmBulkDelete}
       />
 
       <ToastBanner toast={toast} onDismiss={() => setToast(null)} />

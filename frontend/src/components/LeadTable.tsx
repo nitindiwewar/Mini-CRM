@@ -1,13 +1,17 @@
-import { Building2, CalendarClock, Mail, Pencil, Phone, Trash2 } from 'lucide-react';
+import { Building2, Mail, Phone } from 'lucide-react';
 import {
-  LEAD_STATUS_OPTIONS,
   getSourceLabel,
-  getStatusMeta,
   type Lead,
   type LeadStatus,
   type UserOption,
 } from '../types/crm';
-import { formatCreatedDate, getFollowUpDisplay, getInitials } from '../utils/formatters';
+import { formatCreatedDate, getInitials } from '../utils/formatters';
+import {
+  LeadActionButtons,
+  LeadFollowUpBadge,
+  LeadOwnerSelect,
+  LeadStatusSelect,
+} from './LeadControls';
 
 interface LeadTableProps {
   leads: Lead[];
@@ -70,10 +74,6 @@ export function LeadTable({
           </thead>
           <tbody className="divide-y divide-slate-100 text-sm">
             {leads.map((lead) => {
-              const statusMeta = getStatusMeta(lead.leadStatus);
-              const followUp = getFollowUpDisplay(lead.followUpDate);
-              const isUpdatingStatus = updatingStatusId === lead.id;
-              const isUpdatingOwner = updatingOwnerId === lead.id;
               const isSelected = selectedLeadIds.includes(lead.id);
 
               return (
@@ -138,50 +138,25 @@ export function LeadTable({
                   </td>
 
                   <td className="py-4 px-4 whitespace-nowrap">
-                    <select
-                      aria-label={`Change status for ${lead.fullName}`}
-                      value={lead.leadStatus}
-                      disabled={isUpdatingStatus}
-                      onChange={(e) =>
-                        void onStatusChange(lead.id, e.target.value as LeadStatus)
-                      }
-                      className={`text-xs font-semibold rounded-full px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 cursor-pointer disabled:opacity-50 ${statusMeta.badgeClass}`}
-                    >
-                      {LEAD_STATUS_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value} className="bg-white text-slate-900">
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
+                    <LeadStatusSelect
+                      lead={lead}
+                      disabled={updatingStatusId === lead.id}
+                      onChange={onStatusChange}
+                    />
                   </td>
 
                   <td className="py-4 px-4 whitespace-nowrap">
-                    <select
-                      aria-label={`Assign owner for ${lead.fullName}`}
-                      value={lead.assignedToUserId ?? ''}
-                      disabled={isUpdatingOwner}
-                      onChange={(e) =>
-                        void onOwnerChange(lead.id, e.target.value || null)
-                      }
-                      className="text-xs rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer disabled:opacity-50 max-w-[150px]"
-                    >
-                      <option value="">Unassigned</option>
-                      {assignees.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.fullName}
-                        </option>
-                      ))}
-                    </select>
+                    <LeadOwnerSelect
+                      lead={lead}
+                      assignees={assignees}
+                      disabled={updatingOwnerId === lead.id}
+                      onChange={onOwnerChange}
+                    />
                   </td>
 
                   <td className="py-4 px-4">
-                    {followUp ? (
-                      <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap ${followUp.badgeClass}`}
-                      >
-                        <CalendarClock className="w-3.5 h-3.5 shrink-0" />
-                        {followUp.label}
-                      </span>
+                    {lead.followUpDate ? (
+                      <LeadFollowUpBadge followUpDate={lead.followUpDate} />
                     ) : (
                       <span className="text-xs text-slate-400">No date set</span>
                     )}
@@ -200,26 +175,11 @@ export function LeadTable({
                   </td>
 
                   <td className="py-4 px-5 whitespace-nowrap text-right">
-                    <div className="inline-flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => onEdit(lead)}
-                        aria-label={`Edit ${lead.fullName}`}
-                        title="Edit lead"
-                        className="p-2 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition cursor-pointer"
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onDelete(lead)}
-                        aria-label={`Delete ${lead.fullName}`}
-                        title="Delete lead"
-                        className="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
+                    <LeadActionButtons
+                      lead={lead}
+                      onEdit={onEdit}
+                      onDelete={onDelete}
+                    />
                   </td>
                 </tr>
               );

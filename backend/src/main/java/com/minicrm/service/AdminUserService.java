@@ -65,21 +65,45 @@ public class AdminUserService {
     }
 
     public AdminUserResponse createUser(AdminCreateUserRequest request) {
-        String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
+        boolean active = request.active() == null || request.active();
+        User saved = createUserAccount(
+                request.fullName(),
+                request.email(),
+                request.password(),
+                request.role(),
+                active
+        );
+        return AdminUserResponse.from(saved, 0L);
+    }
+
+    /**
+     * Normalizes an email address, enforces uniqueness, and persists a new user account.
+     */
+    public User createUserAccount(
+            String fullName,
+            String email,
+            String rawPassword,
+            String role,
+            boolean active
+    ) {
+        String normalizedEmail = normalizeEmail(email);
         if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
             throw new DuplicateResourceException("An account with this email address already exists.");
         }
 
         User user = new User();
-        user.setFullName(request.fullName().trim());
+        user.setFullName(fullName.trim());
         user.setEmail(normalizedEmail);
-        user.setPasswordHash(passwordEncoder.encode(request.password()));
-        user.setRole(request.role());
-        user.setActive(request.active() == null || request.active());
+        user.setPasswordHash(passwordEncoder.encode(rawPassword));
+        user.setRole(role);
+        user.setActive(active);
         user.setCreatedAt(Instant.now());
 
-        User saved = userRepository.save(user);
-        return AdminUserResponse.from(saved, 0L);
+        return userRepository.save(user);
+    }
+
+    public static String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 
     public AdminUserResponse updateUser(
@@ -100,7 +124,7 @@ public class AdminUserService {
             }
         }
 
-        String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
+        String normalizedEmail = normalizeEmail(request.email());
         if (!target.getEmail().equalsIgnoreCase(normalizedEmail)
                 && userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
             throw new DuplicateResourceException("Another account already uses this email address.");

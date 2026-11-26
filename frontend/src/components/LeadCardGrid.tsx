@@ -1,13 +1,17 @@
-import { Building2, CalendarClock, Mail, Pencil, Phone, Trash2, User } from 'lucide-react';
+import { Building2, Mail, Phone, User } from 'lucide-react';
 import {
-  LEAD_STATUS_OPTIONS,
   getSourceLabel,
-  getStatusMeta,
   type Lead,
   type LeadStatus,
   type UserOption,
 } from '../types/crm';
-import { formatCreatedDate, getFollowUpDisplay, getInitials } from '../utils/formatters';
+import { formatCreatedDate, getInitials } from '../utils/formatters';
+import {
+  LeadActionButtons,
+  LeadFollowUpBadge,
+  LeadOwnerSelect,
+  LeadStatusSelect,
+} from './LeadControls';
 
 interface LeadCardGridProps {
   leads: Lead[];
@@ -39,10 +43,6 @@ export function LeadCardGrid({
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
       {leads.map((lead) => {
-        const statusMeta = getStatusMeta(lead.leadStatus);
-        const followUp = getFollowUpDisplay(lead.followUpDate);
-        const isUpdatingStatus = updatingStatusId === lead.id;
-        const isUpdatingOwner = updatingOwnerId === lead.id;
         const isSelected = selectedLeadIds.includes(lead.id);
 
         return (
@@ -78,21 +78,12 @@ export function LeadCardGrid({
                   </div>
                 </div>
 
-                <select
-                  aria-label={`Change status for ${lead.fullName}`}
-                  value={lead.leadStatus}
-                  disabled={isUpdatingStatus}
-                  onChange={(e) =>
-                    void onStatusChange(lead.id, e.target.value as LeadStatus)
-                  }
-                  className={`text-xs font-semibold rounded-full px-2.5 py-1 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 cursor-pointer disabled:opacity-50 shrink-0 ${statusMeta.badgeClass}`}
-                >
-                  {LEAD_STATUS_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value} className="bg-white text-slate-900">
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                <LeadStatusSelect
+                  lead={lead}
+                  compact
+                  disabled={updatingStatusId === lead.id}
+                  onChange={onStatusChange}
+                />
               </div>
 
               <div className="mt-4 space-y-2 text-xs text-slate-600">
@@ -116,39 +107,21 @@ export function LeadCardGrid({
                 <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">
                   {getSourceLabel(lead.leadSource)}
                 </span>
-                {followUp && (
-                  <span
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium ${followUp.badgeClass}`}
-                  >
-                    <CalendarClock className="w-3.5 h-3.5 shrink-0" />
-                    {followUp.label}
-                  </span>
-                )}
+                <LeadFollowUpBadge followUpDate={lead.followUpDate} />
               </div>
 
-              <div className="mt-3">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="text-slate-500 flex items-center gap-1">
-                    <User className="w-3.5 h-3.5 text-slate-400" />
-                    Owner:
-                  </span>
-                  <select
-                    aria-label={`Assign owner for ${lead.fullName}`}
-                    value={lead.assignedToUserId ?? ''}
-                    disabled={isUpdatingOwner}
-                    onChange={(e) =>
-                      void onOwnerChange(lead.id, e.target.value || null)
-                    }
-                    className="text-xs rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer disabled:opacity-50"
-                  >
-                    <option value="">Unassigned</option>
-                    {assignees.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.fullName}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <div className="mt-3 flex items-center justify-between gap-2 text-xs">
+                <span className="text-slate-500 flex items-center gap-1">
+                  <User className="w-3.5 h-3.5 text-slate-400" />
+                  Owner:
+                </span>
+                <LeadOwnerSelect
+                  lead={lead}
+                  assignees={assignees}
+                  compact
+                  disabled={updatingOwnerId === lead.id}
+                  onChange={onOwnerChange}
+                />
               </div>
 
               {lead.notes && (
@@ -160,24 +133,12 @@ export function LeadCardGrid({
 
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
               <span>Added {formatCreatedDate(lead.createdDate)}</span>
-              <div className="inline-flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => onEdit(lead)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 font-medium transition cursor-pointer"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onDelete(lead)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-rose-600 hover:bg-rose-50 font-medium transition cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Delete
-                </button>
-              </div>
+              <LeadActionButtons
+                lead={lead}
+                showLabels
+                onEdit={onEdit}
+                onDelete={onDelete}
+              />
             </div>
           </article>
         );

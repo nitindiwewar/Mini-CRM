@@ -351,7 +351,7 @@ class MiniCrmIntegrationTests {
                 .get("id")
                 .asString();
 
-        mockMvc.perform(patch("/api/admin/leads/{id}/assign", leadId)
+        mockMvc.perform(patch("/api/leads/{id}/assign", leadId)
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new LeadAssignmentRequest(repId))))

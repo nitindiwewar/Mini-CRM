@@ -1,0 +1,280 @@
+{
+  "info": {
+    "name": "Mini CRM API Collection",
+    "description": "Complete REST API collection for Mini CRM (Authentication, Leads, Assignees, Admin User & Bulk Lead Management, Health).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8080" },
+    { "key": "token", "value": "" },
+    { "key": "leadId", "value": "" },
+    { "key": "userId", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.token) { pm.collectionVariables.set('token', data.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@minicrm.io\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Register",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Jane Doe\",\n  \"email\": \"jane@company.com\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Current User (Me)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Leads",
+      "item": [
+        {
+          "name": "List Leads",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/leads?sortBy=createdDate&sortDir=desc",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "leads"],
+              "query": [
+                { "key": "search", "value": "", "disabled": true },
+                { "key": "status", "value": "NEW", "disabled": true },
+                { "key": "source", "value": "WEBSITE", "disabled": true },
+                { "key": "assignedTo", "value": "unassigned", "disabled": true },
+                { "key": "sortBy", "value": "createdDate" },
+                { "key": "sortDir", "value": "desc" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Lead Stats",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/leads/stats"
+          }
+        },
+        {
+          "name": "Get Lead By ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/leads/{{leadId}}"
+          }
+        },
+        {
+          "name": "Create Lead",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.id) { pm.collectionVariables.set('leadId', data.id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Jane Doe\",\n  \"email\": \"jane@acme.com\",\n  \"phone\": \"+1 (555) 123-4567\",\n  \"companyName\": \"Acme Corporation\",\n  \"leadSource\": \"WEBSITE\",\n  \"leadStatus\": \"NEW\",\n  \"followUpDate\": \"2026-12-10\",\n  \"notes\": \"Initial inquiry\",\n  \"assignedToUserId\": null\n}"
+            },
+            "url": "{{baseUrl}}/api/leads"
+          }
+        },
+        {
+          "name": "Update Lead",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Jane Doe\",\n  \"email\": \"jane@acme.com\",\n  \"phone\": \"+1 (555) 123-4567\",\n  \"companyName\": \"Acme Corp\",\n  \"leadSource\": \"REFERRAL\",\n  \"leadStatus\": \"CONTACTED\",\n  \"followUpDate\": \"2026-12-12\",\n  \"notes\": \"Follow-up scheduled\",\n  \"assignedToUserId\": null\n}"
+            },
+            "url": "{{baseUrl}}/api/leads/{{leadId}}"
+          }
+        },
+        {
+          "name": "Update Lead Status",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leadStatus\": \"INTERESTED\"\n}"
+            },
+            "url": "{{baseUrl}}/api/leads/{{leadId}}/status"
+          }
+        },
+        {
+          "name": "Assign Lead Owner (Admin Only)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assignedToUserId\": \"{{userId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/leads/{{leadId}}/assign"
+          }
+        },
+        {
+          "name": "Delete Lead",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/leads/{{leadId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users & Admin",
+      "item": [
+        {
+          "name": "List Active Assignees",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/assignees"
+          }
+        },
+        {
+          "name": "Admin: List All Users",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/users"
+          }
+        },
+        {
+          "name": "Admin: Create User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.id) { pm.collectionVariables.set('userId', data.id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Sales Rep\",\n  \"email\": \"rep@minicrm.io\",\n  \"password\": \"Password123!\",\n  \"role\": \"USER\",\n  \"active\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/users"
+          }
+        },
+        {
+          "name": "Admin: Update User",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Sales Rep Updated\",\n  \"email\": \"rep@minicrm.io\",\n  \"role\": \"USER\",\n  \"active\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/users/{{userId}}"
+          }
+        },
+        {
+          "name": "Admin: Delete User",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/admin/users/{{userId}}"
+          }
+        },
+        {
+          "name": "Admin: Bulk Update Leads",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leadIds\": [\"{{leadId}}\"],\n  \"applyStatus\": true,\n  \"leadStatus\": \"CONTACTED\",\n  \"applyAssignee\": false,\n  \"assignedToUserId\": null\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/leads/bulk-update"
+          }
+        },
+        {
+          "name": "Admin: Bulk Delete Leads",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leadIds\": [\"{{leadId}}\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/leads/bulk-delete"
+          }
+        }
+      ]
+    }
+  ]
+}

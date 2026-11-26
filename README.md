@@ -197,6 +197,8 @@ Open `http://127.0.0.1:5173` (or `http://localhost:5173`) in your browser.
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/health` | Public | Service health & timestamp |
 
+> A ready-to-import Postman collection for all endpoints is available at `docs/Mini-CRM.postman_collection.json`.
+
 ---
 
 ## Verification & Testing

@@ -1,15 +1,5 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect } from 'react';
 import { X } from 'lucide-react';
-
-interface ModalShellProps {
-  titleId: string;
-  title: string;
-  subtitle?: string;
-  maxWidthClass?: string;
-  disabled?: boolean;
-  onClose: () => void;
-  children: ReactNode;
-}
 
 export function ModalShell({
   titleId,
@@ -19,9 +9,9 @@ export function ModalShell({
   disabled = false,
   onClose,
   children,
-}: ModalShellProps) {
+}) {
   useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
+    function handleKeyDown(e) {
       if (e.key === 'Escape' && !disabled) {
         onClose();
       }

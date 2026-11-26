@@ -9,25 +9,9 @@ import {
   UserX,
   Users,
 } from 'lucide-react';
-import type {
-  AdminCreateUserPayload,
-  AdminUpdateUserPayload,
-  AdminUser,
-  UserRole,
-} from '../types/crm';
-import { formatCreatedDate, getInitials } from '../utils/formatters';
-import { AdminUserModal } from './AdminUserModal';
-import { ConfirmDeleteModal } from './ConfirmDeleteModal';
-
-interface AdminUsersPanelProps {
-  users: AdminUser[];
-  loading: boolean;
-  currentUserId: string;
-  onCreateUser: (payload: AdminCreateUserPayload) => Promise<void>;
-  onUpdateUser: (userId: string, payload: AdminUpdateUserPayload) => Promise<void>;
-  onDeleteUser: (user: AdminUser) => Promise<void>;
-  onFilterLeadsByUser: (userId: string) => void;
-}
+import { formatCreatedDate, getInitials } from '../utils/formatters.js';
+import { AdminUserModal } from './AdminUserModal.jsx';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal.jsx';
 
 export function AdminUsersPanel({
   users,
@@ -37,13 +21,13 @@ export function AdminUsersPanel({
   onUpdateUser,
   onDeleteUser,
   onFilterLeadsByUser,
-}: AdminUsersPanelProps) {
+}) {
   const [search, setSearch] = useState('');
-  const [roleFilter, setRoleFilter] = useState<UserRole | ''>('');
-  const [statusFilter, setStatusFilter] = useState<'ACTIVE' | 'INACTIVE' | ''>('');
+  const [roleFilter, setRoleFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
-  const [userToDelete, setUserToDelete] = useState<AdminUser | null>(null);
+  const [editingUser, setEditingUser] = useState(null);
+  const [userToDelete, setUserToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
   const filteredUsers = useMemo(() => {
@@ -173,7 +157,7 @@ export function AdminUsersPanel({
         <select
           aria-label="Filter users by role"
           value={roleFilter}
-          onChange={(e) => setRoleFilter(e.target.value as UserRole | '')}
+          onChange={(e) => setRoleFilter(e.target.value)}
           className="px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
         >
           <option value="">All Roles</option>
@@ -184,9 +168,7 @@ export function AdminUsersPanel({
         <select
           aria-label="Filter users by status"
           value={statusFilter}
-          onChange={(e) =>
-            setStatusFilter(e.target.value as 'ACTIVE' | 'INACTIVE' | '')
-          }
+          onChange={(e) => setStatusFilter(e.target.value)}
           className="px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
         >
           <option value="">All Account Statuses</option>

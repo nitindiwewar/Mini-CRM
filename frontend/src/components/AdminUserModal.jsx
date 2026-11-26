@@ -1,22 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { Shield } from 'lucide-react';
-import { ApiClientError } from '../services/api';
-import type {
-  AdminCreateUserPayload,
-  AdminUpdateUserPayload,
-  AdminUser,
-  UserRole,
-} from '../types/crm';
-import { isValidEmail } from '../utils/formatters';
-import { ModalShell } from './ModalShell';
-
-interface AdminUserModalProps {
-  editingUser: AdminUser | null;
-  currentUserId: string;
-  onClose: () => void;
-  onCreate: (payload: AdminCreateUserPayload) => Promise<void>;
-  onUpdate: (userId: string, payload: AdminUpdateUserPayload) => Promise<void>;
-}
+import { ApiClientError } from '../services/api.js';
+import { isValidEmail } from '../utils/formatters.js';
+import { ModalShell } from './ModalShell.jsx';
 
 export function AdminUserModal({
   editingUser,
@@ -24,21 +10,21 @@ export function AdminUserModal({
   onClose,
   onCreate,
   onUpdate,
-}: AdminUserModalProps) {
+}) {
   const isEditing = Boolean(editingUser);
   const isSelf = editingUser?.id === currentUserId;
 
   const [fullName, setFullName] = useState(() => editingUser?.fullName ?? '');
   const [email, setEmail] = useState(() => editingUser?.email ?? '');
-  const [role, setRole] = useState<UserRole>(() => editingUser?.role ?? 'USER');
-  const [active, setActive] = useState<boolean>(() => editingUser?.active ?? true);
+  const [role, setRole] = useState(() => editingUser?.role ?? 'USER');
+  const [active, setActive] = useState(() => editingUser?.active ?? true);
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [errorMessage, setErrorMessage] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
 
-  function validateClient(): Record<string, string> {
-    const errors: Record<string, string> = {};
+  function validateClient() {
+    const errors = {};
     if (fullName.trim().length < 2) {
       errors.fullName = 'Full name must be at least 2 characters.';
     }
@@ -54,7 +40,7 @@ export function AdminUserModal({
     return errors;
   }
 
-  async function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setErrorMessage(null);
     const clientErrors = validateClient();
@@ -179,7 +165,7 @@ export function AdminUserModal({
               id="admin-user-role"
               value={role}
               disabled={isSelf}
-              onChange={(e) => setRole(e.target.value as UserRole)}
+              onChange={(e) => setRole(e.target.value)}
               className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white disabled:bg-slate-100 disabled:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
             >
               <option value="USER">Standard User (Sales Rep)</option>

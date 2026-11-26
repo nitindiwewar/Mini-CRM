@@ -15,14 +15,15 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { AdminUsersPanel } from './components/AdminUsersPanel';
-import { AuthScreen } from './components/AuthScreen';
-import { ConfirmDeleteModal } from './components/ConfirmDeleteModal';
-import { LeadCardGrid } from './components/LeadCardGrid';
-import { LeadFormModal } from './components/LeadFormModal';
-import { LeadTable } from './components/LeadTable';
-import { StatsCards } from './components/StatsCards';
-import { ToastBanner, type ToastMessage } from './components/ToastBanner';
+import { AdminUsersPanel } from './components/AdminUsersPanel.jsx';
+import { AuthScreen } from './components/AuthScreen.jsx';
+import { ConfirmDeleteModal } from './components/ConfirmDeleteModal.jsx';
+import { LeadCardGrid } from './components/LeadCardGrid.jsx';
+import { LeadFormModal } from './components/LeadFormModal.jsx';
+import { LeadTable } from './components/LeadTable.jsx';
+import { StatsCards } from './components/StatsCards.jsx';
+import { ToastBanner } from './components/ToastBanner.jsx';
+import { LEAD_SOURCE_OPTIONS, LEAD_STATUS_OPTIONS } from './constants/crm.js';
 import {
   ApiClientError,
   assignLeadOwner,
@@ -43,24 +44,9 @@ import {
   updateAdminUser,
   updateLead,
   updateLeadStatus,
-} from './services/api';
-import {
-  LEAD_SOURCE_OPTIONS,
-  LEAD_STATUS_OPTIONS,
-  type AdminCreateUserPayload,
-  type AdminUpdateUserPayload,
-  type AdminUser,
-  type AuthResponse,
-  type Lead,
-  type LeadPayload,
-  type LeadSource,
-  type LeadStats,
-  type LeadStatus,
-  type UserOption,
-  type UserSummary,
-} from './types/crm';
+} from './services/api.js';
 
-const EMPTY_STATS: LeadStats = {
+const EMPTY_STATS = {
   totalLeads: 0,
   newLeads: 0,
   contactedLeads: 0,
@@ -70,44 +56,44 @@ const EMPTY_STATS: LeadStats = {
 };
 
 export function App() {
-  const [user, setUser] = useState<UserSummary | null>(null);
+  const [user, setUser] = useState(null);
   const [checkingSession, setCheckingSession] = useState(true);
-  const [activeTab, setActiveTab] = useState<'leads' | 'users'>('leads');
+  const [activeTab, setActiveTab] = useState('leads');
 
-  const [leads, setLeads] = useState<Lead[]>([]);
-  const [stats, setStats] = useState<LeadStats>(EMPTY_STATS);
+  const [leads, setLeads] = useState([]);
+  const [stats, setStats] = useState(EMPTY_STATS);
   const [loadingLeads, setLoadingLeads] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(null);
 
-  const [assignees, setAssignees] = useState<UserOption[]>([]);
-  const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
+  const [assignees, setAssignees] = useState([]);
+  const [adminUsers, setAdminUsers] = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
 
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<LeadStatus | ''>('');
-  const [sourceFilter, setSourceFilter] = useState<LeadSource | ''>('');
-  const [ownerFilter, setOwnerFilter] = useState<string>('');
-  const [sortOption, setSortOption] = useState<string>('createdDate:desc');
-  const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [sourceFilter, setSourceFilter] = useState('');
+  const [ownerFilter, setOwnerFilter] = useState('');
+  const [sortOption, setSortOption] = useState('createdDate:desc');
+  const [viewMode, setViewMode] = useState('table');
 
-  const [selectedLeadIds, setSelectedLeadIds] = useState<string[]>([]);
-  const [bulkStatus, setBulkStatus] = useState<LeadStatus | ''>('');
-  const [bulkOwner, setBulkOwner] = useState<string>('__UNCHANGED__');
+  const [selectedLeadIds, setSelectedLeadIds] = useState([]);
+  const [bulkStatus, setBulkStatus] = useState('');
+  const [bulkOwner, setBulkOwner] = useState('__UNCHANGED__');
   const [applyingBulk, setApplyingBulk] = useState(false);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
 
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [editingLead, setEditingLead] = useState<Lead | null>(null);
-  const [leadToDelete, setLeadToDelete] = useState<Lead | null>(null);
+  const [editingLead, setEditingLead] = useState(null);
+  const [leadToDelete, setLeadToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
-  const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
-  const [updatingOwnerId, setUpdatingOwnerId] = useState<string | null>(null);
-  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [updatingStatusId, setUpdatingStatusId] = useState(null);
+  const [updatingOwnerId, setUpdatingOwnerId] = useState(null);
+  const [toast, setToast] = useState(null);
 
   const isAdmin = user?.role === 'ADMIN';
 
-  const showToast = useCallback((type: 'success' | 'error', text: string) => {
+  const showToast = useCallback((type, text) => {
     setToast({ id: Date.now(), type, text });
   }, []);
 
@@ -158,7 +144,7 @@ export function App() {
   }, [showToast]);
 
   const handleApiError = useCallback(
-    (err: unknown, fallbackMessage: string) => {
+    (err, fallbackMessage) => {
       if (err instanceof ApiClientError && err.status === 401) {
         handleUnauthorized();
         return;
@@ -169,7 +155,7 @@ export function App() {
   );
 
   const fetchLeadsAndStats = useCallback(async () => {
-    const [sortBy, sortDir] = sortOption.split(':') as [string, 'asc' | 'desc'];
+    const [sortBy, sortDir] = sortOption.split(':');
     return Promise.all([
       fetchLeads({
         search: debouncedSearch,
@@ -272,7 +258,7 @@ export function App() {
     };
   }, [isAdmin, activeTab, refreshAdminUsers]);
 
-  function handleAuthenticated(auth: AuthResponse) {
+  function handleAuthenticated(auth) {
     setStoredToken(auth.token);
     setUser(auth.user);
     setActiveTab('leads');
@@ -291,7 +277,7 @@ export function App() {
     setActiveTab('leads');
   }
 
-  async function handleSaveLead(payload: LeadPayload, editingId?: string) {
+  async function handleSaveLead(payload, editingId) {
     try {
       if (editingId) {
         await updateLead(editingId, payload);
@@ -310,7 +296,7 @@ export function App() {
     }
   }
 
-  async function handleQuickStatusChange(leadId: string, nextStatus: LeadStatus) {
+  async function handleQuickStatusChange(leadId, nextStatus) {
     setUpdatingStatusId(leadId);
     try {
       const updated = await updateLeadStatus(leadId, nextStatus);
@@ -324,7 +310,7 @@ export function App() {
     }
   }
 
-  async function handleQuickOwnerChange(leadId: string, nextOwnerId: string | null) {
+  async function handleQuickOwnerChange(leadId, nextOwnerId) {
     setUpdatingOwnerId(leadId);
     try {
       const updated = await assignLeadOwner(leadId, nextOwnerId);
@@ -361,7 +347,7 @@ export function App() {
     }
   }
 
-  function toggleSelectLead(leadId: string) {
+  function toggleSelectLead(leadId) {
     setSelectedLeadIds((prev) =>
       prev.includes(leadId) ? prev.filter((id) => id !== leadId) : [...prev, leadId]
     );
@@ -422,16 +408,13 @@ export function App() {
     }
   }
 
-  async function handleCreateAdminUser(payload: AdminCreateUserPayload) {
+  async function handleCreateAdminUser(payload) {
     const created = await createAdminUser(payload);
     showToast('success', `Created user ${created.fullName}`);
     await Promise.all([refreshAdminUsers(), refreshAssignees()]);
   }
 
-  async function handleUpdateAdminUser(
-    userId: string,
-    payload: AdminUpdateUserPayload
-  ) {
+  async function handleUpdateAdminUser(userId, payload) {
     const updated = await updateAdminUser(userId, payload);
     showToast('success', `Updated ${updated.fullName}`);
     if (userId === user?.id) {
@@ -440,7 +423,7 @@ export function App() {
     await Promise.all([refreshAdminUsers(), refreshAssignees(), refreshDashboard()]);
   }
 
-  async function handleDeleteAdminUser(target: AdminUser) {
+  async function handleDeleteAdminUser(target) {
     try {
       await deleteAdminUser(target.id);
       showToast('success', `Removed user ${target.fullName}`);
@@ -642,7 +625,7 @@ export function App() {
                 <select
                   aria-label="Filter by status"
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value as LeadStatus | '')}
+                  onChange={(e) => setStatusFilter(e.target.value)}
                   className="px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                 >
                   <option value="">All Statuses</option>
@@ -656,7 +639,7 @@ export function App() {
                 <select
                   aria-label="Filter by source"
                   value={sourceFilter}
-                  onChange={(e) => setSourceFilter(e.target.value as LeadSource | '')}
+                  onChange={(e) => setSourceFilter(e.target.value)}
                   className="px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                 >
                   <option value="">All Sources</option>
@@ -763,7 +746,7 @@ export function App() {
                   <select
                     aria-label="Bulk status"
                     value={bulkStatus}
-                    onChange={(e) => setBulkStatus(e.target.value as LeadStatus | '')}
+                    onChange={(e) => setBulkStatus(e.target.value)}
                     className="px-3 py-1.5 text-xs rounded-lg bg-white text-slate-900 font-medium focus:outline-none"
                   >
                     <option value="">Keep Status</option>

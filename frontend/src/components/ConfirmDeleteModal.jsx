@@ -1,15 +1,5 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect } from 'react';
 import { AlertTriangle } from 'lucide-react';
-
-interface ConfirmDeleteModalProps {
-  isOpen: boolean;
-  title: string;
-  description: ReactNode;
-  confirmLabel?: string;
-  deleting: boolean;
-  onCancel: () => void;
-  onConfirm: () => Promise<void>;
-}
 
 export function ConfirmDeleteModal({
   isOpen,
@@ -19,10 +9,10 @@ export function ConfirmDeleteModal({
   deleting,
   onCancel,
   onConfirm,
-}: ConfirmDeleteModalProps) {
+}) {
   useEffect(() => {
     if (!isOpen) return;
-    function handleKeyDown(e: KeyboardEvent) {
+    function handleKeyDown(e) {
       if (e.key === 'Escape' && !deleting) onCancel();
     }
     window.addEventListener('keydown', handleKeyDown);

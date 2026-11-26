@@ -1,6 +1,6 @@
 # Mini CRM — Lead Management System
 
-A full-stack Lead Management System built with **React 19 + TypeScript + Tailwind CSS**, **Java 25 + Spring Boot 4.1.3**, and **MongoDB**. It allows a business to manage potential customers, track lead status, assign owners, and organize follow-ups.
+A full-stack Lead Management System built with **React 19 (JSX) + Tailwind CSS**, **Java 25 + Spring Boot 4.1.3**, and **MongoDB**. It allows a business to manage potential customers, track lead status, assign owners, and organize follow-ups.
 
 ---
 
@@ -49,7 +49,7 @@ A full-stack Lead Management System built with **React 19 + TypeScript + Tailwin
 ### Stack Overview
 | Layer | Technology | Purpose |
 | :--- | :--- | :--- |
-| **Frontend** | React 19, TypeScript, Vite 8 | Component-based SPA with strict type safety |
+| **Frontend** | React 19 (JSX), Vite 8 | Component-based SPA |
 | **Styling & Icons** | Tailwind CSS v4, Lucide React | Responsive utility-first UI and crisp vector icons |
 | **Backend** | Java 25, Spring Boot 4.1.3 | RESTful APIs, validation, security, and business logic |
 | **Security** | Spring Security, BCrypt, HMAC-SHA256 JWT | Stateless authentication & protected endpoints |
@@ -92,13 +92,13 @@ Mini CRM/
 ├── frontend/
 │   ├── src/
 │   │   ├── components/        # AuthScreen, StatsCards, LeadTable, LeadCardGrid, modals
+│   │   ├── constants/         # Status and source metadata helpers
 │   │   ├── services/          # API client & token management
-│   │   ├── types/             # TypeScript models and status/source metadata
-│   │   ├── utils/             # Shared date, follow-up, and avatar helpers
-│   │   ├── App.tsx
-│   │   └── main.tsx
+│   │   ├── utils/             # Shared date, follow-up, validation, and avatar helpers
+│   │   ├── App.jsx
+│   │   └── main.jsx
 │   ├── package.json
-│   └── vite.config.ts
+│   └── vite.config.js
 ├── screenshots/               # Application screenshots
 ├── .gitignore
 └── README.md

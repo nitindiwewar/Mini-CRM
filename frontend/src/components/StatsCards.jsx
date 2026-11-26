@@ -1,30 +1,15 @@
 import { CheckCircle2, PhoneCall, UserPlus, Users } from 'lucide-react';
-import { LEAD_STATUS_OPTIONS, type LeadStats, type LeadStatus } from '../types/crm';
-
-interface StatsCardsProps {
-  stats: LeadStats;
-  activeStatusFilter: LeadStatus | '';
-  onSelectStatusFilter: (status: LeadStatus | '') => void;
-}
+import { LEAD_STATUS_OPTIONS } from '../constants/crm.js';
 
 export function StatsCards({
   stats,
   activeStatusFilter,
   onSelectStatusFilter,
-}: StatsCardsProps) {
+}) {
   const conversionRate =
     stats.totalLeads > 0 ? Math.round((stats.convertedLeads / stats.totalLeads) * 100) : 0;
 
-  const cards: {
-    label: string;
-    value: number;
-    subtitle: string;
-    filterValue: LeadStatus | '';
-    icon: typeof Users;
-    iconBg: string;
-    iconColor: string;
-    activeRing: string;
-  }[] = [
+  const cards = [
     {
       label: 'Total Leads',
       value: stats.totalLeads,
@@ -67,7 +52,7 @@ export function StatsCards({
     },
   ];
 
-  const countByStatus: Record<LeadStatus, number> = {
+  const countByStatus = {
     NEW: stats.newLeads,
     CONTACTED: stats.contactedLeads,
     INTERESTED: stats.interestedLeads,

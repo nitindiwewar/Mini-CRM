@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import {
   Eye,
   EyeOff,
@@ -7,36 +7,31 @@ import {
   Mail,
   User,
 } from 'lucide-react';
-import { ApiClientError, login, register } from '../services/api';
-import type { AuthResponse } from '../types/crm';
-import { isValidEmail } from '../utils/formatters';
+import { ApiClientError, login, register } from '../services/api.js';
+import { isValidEmail } from '../utils/formatters.js';
 
-interface AuthScreenProps {
-  onAuthenticated: (auth: AuthResponse) => void;
-}
-
-export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+export function AuthScreen({ onAuthenticated }) {
+  const [mode, setMode] = useState('login');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [errorMessage, setErrorMessage] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
 
-  function switchMode(nextMode: 'login' | 'register') {
+  function switchMode(nextMode) {
     setMode(nextMode);
     setErrorMessage(null);
     setFieldErrors({});
   }
 
-  async function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event) {
     event.preventDefault();
     setErrorMessage(null);
     setFieldErrors({});
 
-    const clientErrors: Record<string, string> = {};
+    const clientErrors = {};
     if (mode === 'register' && fullName.trim().length < 2) {
       clientErrors.fullName = 'Full name must be at least 2 characters.';
     }

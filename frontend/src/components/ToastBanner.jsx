@@ -1,17 +1,6 @@
 import { AlertCircle, CheckCircle2, X } from 'lucide-react';
 
-export interface ToastMessage {
-  id: number;
-  type: 'success' | 'error';
-  text: string;
-}
-
-interface ToastBannerProps {
-  toast: ToastMessage | null;
-  onDismiss: () => void;
-}
-
-export function ToastBanner({ toast, onDismiss }: ToastBannerProps) {
+export function ToastBanner({ toast, onDismiss }) {
   if (!toast) return null;
 
   const isSuccess = toast.type === 'success';

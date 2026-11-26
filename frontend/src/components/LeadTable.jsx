@@ -1,32 +1,12 @@
 import { Building2, Mail, Phone, User } from 'lucide-react';
-import {
-  getSourceLabel,
-  type Lead,
-  type LeadStatus,
-  type UserOption,
-} from '../types/crm';
-import { formatCreatedDate, getInitials } from '../utils/formatters';
+import { getSourceLabel } from '../constants/crm.js';
+import { formatCreatedDate, getInitials } from '../utils/formatters.js';
 import {
   LeadActionButtons,
   LeadFollowUpBadge,
   LeadOwnerSelect,
   LeadStatusSelect,
-} from './LeadControls';
-
-interface LeadTableProps {
-  leads: Lead[];
-  isAdmin: boolean;
-  assignees: UserOption[];
-  selectedLeadIds: string[];
-  updatingStatusId: string | null;
-  updatingOwnerId: string | null;
-  onToggleSelect: (leadId: string) => void;
-  onToggleSelectAll: () => void;
-  onStatusChange: (leadId: string, nextStatus: LeadStatus) => Promise<void>;
-  onOwnerChange: (leadId: string, nextOwnerId: string | null) => Promise<void>;
-  onEdit: (lead: Lead) => void;
-  onDelete: (lead: Lead) => void;
-}
+} from './LeadControls.jsx';
 
 export function LeadTable({
   leads,
@@ -41,7 +21,7 @@ export function LeadTable({
   onOwnerChange,
   onEdit,
   onDelete,
-}: LeadTableProps) {
+}) {
   const allSelected =
     leads.length > 0 && leads.every((lead) => selectedLeadIds.includes(lead.id));
 

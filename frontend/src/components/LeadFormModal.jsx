@@ -1,26 +1,10 @@
-import { useState, type FormEvent } from 'react';
-import { ApiClientError } from '../services/api';
-import {
-  LEAD_SOURCE_OPTIONS,
-  LEAD_STATUS_OPTIONS,
-  type Lead,
-  type LeadPayload,
-  type LeadSource,
-  type LeadStatus,
-  type UserOption,
-} from '../types/crm';
-import { isValidEmail, isValidPhone } from '../utils/formatters';
-import { ModalShell } from './ModalShell';
+import { useState } from 'react';
+import { LEAD_SOURCE_OPTIONS, LEAD_STATUS_OPTIONS } from '../constants/crm.js';
+import { ApiClientError } from '../services/api.js';
+import { isValidEmail, isValidPhone } from '../utils/formatters.js';
+import { ModalShell } from './ModalShell.jsx';
 
-interface LeadFormModalProps {
-  editingLead: Lead | null;
-  isAdmin: boolean;
-  assignees: UserOption[];
-  onClose: () => void;
-  onSubmit: (payload: LeadPayload, editingId?: string) => Promise<void>;
-}
-
-const EMPTY_FORM: LeadPayload = {
+const EMPTY_FORM = {
   fullName: '',
   email: '',
   phone: '',
@@ -38,8 +22,8 @@ export function LeadFormModal({
   assignees,
   onClose,
   onSubmit,
-}: LeadFormModalProps) {
-  const [form, setForm] = useState<LeadPayload>(() =>
+}) {
+  const [form, setForm] = useState(() =>
     editingLead
       ? {
           fullName: editingLead.fullName,
@@ -55,11 +39,11 @@ export function LeadFormModal({
       : EMPTY_FORM
   );
   const [submitting, setSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [errorMessage, setErrorMessage] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
 
-  function validateClient(): Record<string, string> {
-    const errors: Record<string, string> = {};
+  function validateClient() {
+    const errors = {};
     if (form.fullName.trim().length < 2) {
       errors.fullName = 'Full name must be at least 2 characters.';
     }
@@ -75,7 +59,7 @@ export function LeadFormModal({
     return errors;
   }
 
-  async function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setErrorMessage(null);
     const clientErrors = validateClient();
@@ -227,9 +211,7 @@ export function LeadFormModal({
             <select
               id="lead-source"
               value={form.leadSource}
-              onChange={(e) =>
-                setForm({ ...form, leadSource: e.target.value as LeadSource })
-              }
+              onChange={(e) => setForm({ ...form, leadSource: e.target.value })}
               className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
             >
               {LEAD_SOURCE_OPTIONS.map((option) => (
@@ -250,9 +232,7 @@ export function LeadFormModal({
             <select
               id="lead-status"
               value={form.leadStatus}
-              onChange={(e) =>
-                setForm({ ...form, leadStatus: e.target.value as LeadStatus })
-              }
+              onChange={(e) => setForm({ ...form, leadStatus: e.target.value })}
               className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
             >
               {LEAD_STATUS_OPTIONS.map((option) => (

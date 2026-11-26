@@ -1,33 +1,20 @@
 import { CalendarClock, Pencil, Trash2 } from 'lucide-react';
-import {
-  LEAD_STATUS_OPTIONS,
-  getStatusMeta,
-  type Lead,
-  type LeadStatus,
-  type UserOption,
-} from '../types/crm';
-import { getFollowUpDisplay } from '../utils/formatters';
-
-interface LeadStatusSelectProps {
-  lead: Lead;
-  disabled: boolean;
-  compact?: boolean;
-  onChange: (leadId: string, nextStatus: LeadStatus) => Promise<void>;
-}
+import { LEAD_STATUS_OPTIONS, getStatusMeta } from '../constants/crm.js';
+import { getFollowUpDisplay } from '../utils/formatters.js';
 
 export function LeadStatusSelect({
   lead,
   disabled,
   compact = false,
   onChange,
-}: LeadStatusSelectProps) {
+}) {
   const statusMeta = getStatusMeta(lead.leadStatus);
   return (
     <select
       aria-label={`Change status for ${lead.fullName}`}
       value={lead.leadStatus}
       disabled={disabled}
-      onChange={(e) => void onChange(lead.id, e.target.value as LeadStatus)}
+      onChange={(e) => void onChange(lead.id, e.target.value)}
       className={`text-xs font-semibold rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-500/30 cursor-pointer disabled:opacity-50 shrink-0 ${
         compact ? 'px-2.5 py-1' : 'px-3 py-1.5'
       } ${statusMeta.badgeClass}`}
@@ -41,21 +28,13 @@ export function LeadStatusSelect({
   );
 }
 
-interface LeadOwnerSelectProps {
-  lead: Lead;
-  assignees: UserOption[];
-  disabled: boolean;
-  compact?: boolean;
-  onChange: (leadId: string, nextOwnerId: string | null) => Promise<void>;
-}
-
 export function LeadOwnerSelect({
   lead,
   assignees,
   disabled,
   compact = false,
   onChange,
-}: LeadOwnerSelectProps) {
+}) {
   return (
     <select
       aria-label={`Assign owner for ${lead.fullName}`}
@@ -76,7 +55,7 @@ export function LeadOwnerSelect({
   );
 }
 
-export function LeadFollowUpBadge({ followUpDate }: { followUpDate: string | null }) {
+export function LeadFollowUpBadge({ followUpDate }) {
   const followUp = getFollowUpDisplay(followUpDate);
   if (!followUp) return null;
   return (
@@ -89,19 +68,12 @@ export function LeadFollowUpBadge({ followUpDate }: { followUpDate: string | nul
   );
 }
 
-interface LeadActionButtonsProps {
-  lead: Lead;
-  showLabels?: boolean;
-  onEdit: (lead: Lead) => void;
-  onDelete: (lead: Lead) => void;
-}
-
 export function LeadActionButtons({
   lead,
   showLabels = false,
   onEdit,
   onDelete,
-}: LeadActionButtonsProps) {
+}) {
   return (
     <div className="inline-flex items-center gap-1">
       <button

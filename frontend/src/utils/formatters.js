@@ -1,15 +1,15 @@
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^[+]?[0-9\s().-]{7,20}$/;
 
-export function isValidEmail(value: string): boolean {
+export function isValidEmail(value) {
   return EMAIL_REGEX.test(value.trim());
 }
 
-export function isValidPhone(value: string): boolean {
+export function isValidPhone(value) {
   return PHONE_REGEX.test(value.trim());
 }
 
-export function formatCreatedDate(isoString: string): string {
+export function formatCreatedDate(isoString) {
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) return '—';
   return date.toLocaleDateString(undefined, {
@@ -19,10 +19,7 @@ export function formatCreatedDate(isoString: string): string {
   });
 }
 
-export function getFollowUpDisplay(followUpDate: string | null): {
-  label: string;
-  badgeClass: string;
-} | null {
+export function getFollowUpDisplay(followUpDate) {
   if (!followUpDate) return null;
 
   const [year, month, day] = followUpDate.split('-').map(Number);
@@ -56,7 +53,7 @@ export function getFollowUpDisplay(followUpDate: string | null): {
   };
 }
 
-export function getInitials(fullName: string): string {
+export function getInitials(fullName) {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return '?';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();

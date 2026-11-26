@@ -119,8 +119,8 @@ export function LeadFormModal({
       title={editingLead ? 'Edit Lead Details' : 'Add New Lead'}
       subtitle={
         editingLead
-          ? 'Update customer contact information, status, owner, or follow-up plan.'
-          : 'Capture a new potential customer into your CRM pipeline.'
+          ? 'Update lead contact details, status, and follow-up information.'
+          : 'Add a new lead to the system.'
       }
       maxWidthClass="max-w-2xl"
       disabled={submitting}

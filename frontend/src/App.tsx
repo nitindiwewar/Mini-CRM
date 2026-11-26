@@ -470,7 +470,7 @@ export function App() {
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <div className="flex items-center gap-3 text-slate-600 text-sm font-medium">
           <RefreshCw className="w-4 h-4 animate-spin text-indigo-600" />
-          Loading PulseCRM workspace...
+          Loading Mini CRM...
         </div>
       </div>
     );
@@ -497,7 +497,7 @@ export function App() {
               </div>
               <div>
                 <span className="text-base font-bold tracking-tight text-slate-900">
-                  PulseCRM
+                  Mini CRM
                 </span>
                 <span className="hidden lg:inline-block ml-2 text-xs font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
                   Lead Management
@@ -598,10 +598,10 @@ export function App() {
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
               <div>
                 <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-                  Sales Lead Dashboard
+                  Lead Dashboard
                 </h1>
                 <p className="text-sm text-slate-500 mt-0.5">
-                  Monitor lead acquisition, track stage progress, assign owners, and schedule follow-ups.
+                  Manage potential customers, track lead status, and organize follow-ups.
                 </p>
               </div>
               <button

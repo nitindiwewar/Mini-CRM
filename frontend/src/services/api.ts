@@ -15,7 +15,7 @@ import type {
 } from '../types/crm';
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
-const TOKEN_STORAGE_KEY = 'pulsecrm_auth_token';
+const TOKEN_STORAGE_KEY = 'minicrm_auth_token';
 
 export class ApiClientError extends Error {
   status: number;

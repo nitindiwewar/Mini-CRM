@@ -1,4 +1,4 @@
-import { CheckCircle2, PhoneCall, Sparkles, Users } from 'lucide-react';
+import { CheckCircle2, PhoneCall, UserPlus, Users } from 'lucide-react';
 import { LEAD_STATUS_OPTIONS, type LeadStats, type LeadStatus } from '../types/crm';
 
 interface StatsCardsProps {
@@ -38,9 +38,9 @@ export function StatsCards({
     {
       label: 'New Leads',
       value: stats.newLeads,
-      subtitle: 'Awaiting first outreach',
+      subtitle: 'Pending first contact',
       filterValue: 'NEW',
-      icon: Sparkles,
+      icon: UserPlus,
       iconBg: 'bg-sky-50',
       iconColor: 'text-sky-600',
       activeRing: 'ring-2 ring-sky-500 border-sky-300',

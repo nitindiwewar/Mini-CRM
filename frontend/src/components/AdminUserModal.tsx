@@ -102,8 +102,8 @@ export function AdminUserModal({
       title={isEditing ? 'Adjust User Account' : 'Add CRM User'}
       subtitle={
         isEditing
-          ? 'Update profile details, permissions, active status, or reset password.'
-          : 'Provision a new team member or administrator account.'
+          ? 'Update account details, role, status, or password.'
+          : 'Create a new user or administrator account.'
       }
       disabled={submitting}
       onClose={onClose}

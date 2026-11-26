@@ -1,6 +1,6 @@
-# PulseCRM — Lead Management System (Mini CRM)
+# Mini CRM — Lead Management System
 
-A full-stack Lead Management System built with **React 19 + TypeScript + Tailwind CSS**, **Java 25 + Spring Boot 4.1.3**, and **MongoDB**. PulseCRM helps sales teams capture potential customers, track pipeline stages, organize follow-ups, and convert leads with real-time dashboard analytics.
+A full-stack Lead Management System built with **React 19 + TypeScript + Tailwind CSS**, **Java 25 + Spring Boot 4.1.3**, and **MongoDB**. It allows a business to manage potential customers, track lead status, assign owners, and organize follow-ups.
 
 ---
 
@@ -25,7 +25,7 @@ A full-stack Lead Management System built with **React 19 + TypeScript + Tailwin
 - **JWT Authentication (Login / Register / Logout)**:
   - Stateless HMAC-SHA256 JWT authentication with BCrypt password hashing.
   - Protected backend APIs and persistent client session restoration (`/api/auth/me`).
-  - Seeded demo account (`admin@minicrm.io` / `Password123!`) with a one-click **Use Demo** shortcut on the login screen.
+  - Default admin account (`admin@minicrm.io` / `Password123!`) created on first startup if no users exist.
 - **Dashboard Analytics & Interactive Pipeline**:
   - Real-time KPI cards for **Total Leads**, **New Leads**, **Contacted Leads**, and **Converted Leads**.
   - Interactive 5-stage pipeline strip (**New**, **Contacted**, **Interested**, **Converted**, **Lost**) that filters leads on click.
@@ -156,10 +156,7 @@ npm run dev
 ```
 Open `http://127.0.0.1:5173` (or `http://localhost:5173`) in your browser.
 
-### Demo Login Credentials
-- **Email:** `admin@minicrm.io`
-- **Password:** `Password123!`
-- Or click **Use Demo** on the login page to fill them automatically, or register a new account via the **Register** tab.
+- **Default Admin Account:** `admin@minicrm.io` / `Password123!` (or register a new user via the **Register** tab).
 
 ---
 

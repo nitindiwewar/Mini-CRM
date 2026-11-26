@@ -62,7 +62,7 @@ A full-stack Lead Management System built with **React 19 + TypeScript + Tailwin
    - `GlobalExceptionHandler` (`@RestControllerAdvice`) returns uniform JSON error payloads (`timestamp`, `status`, `error`, `message`, `path`, `fieldErrors`) for validation, malformed requests, missing resources (`404`), duplicates (`409`), and auth failures (`401`).
 3. **Service & Persistence Layer**:
    - `LeadService` uses `MongoTemplate` for case-insensitive regex search, multi-criteria filtering, and whitelisted sorting, alongside `LeadRepository` for CRUD and status counts.
-   - `DataSeeder` populates a demo admin user and 8 realistic sample leads on initial boot when collections are empty.
+   - `DataSeeder` ensures a default admin user (`admin@minicrm.io`) exists on initial startup when no users are registered; leads start empty with no mock records.
 
 ---
 
@@ -128,7 +128,7 @@ Default settings connect to `mongodb://127.0.0.1:27017/minicrm` on backend port 
 | `JWT_SECRET` | *(dev fallback)* | Signing key for HMAC-SHA256 JWTs |
 | `JWT_EXPIRATION_MS` | `86400000` | Token lifetime in milliseconds (24h) |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated allowed frontend origins |
-| `SEED_DATA_ENABLED` | `true` | Seeds demo user & sample leads if DB is empty |
+| `SEED_DATA_ENABLED` | `true` | Creates default admin account if no users exist |
 | `VITE_API_BASE_URL` | `""` (uses Vite `/api` proxy in dev) | Backend base URL for production frontend builds |
 
 ### 3. Run the Backend (Spring Boot)

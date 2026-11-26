@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  NavLink,
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
+import {
   ArrowUpDown,
   CheckSquare,
   Layers,
@@ -55,10 +64,124 @@ const EMPTY_STATS = {
   lostLeads: 0,
 };
 
+function ProtectedShell({
+  user,
+  isAdmin,
+  onOpenNewLead,
+  onLogout,
+}) {
+  const location = useLocation();
+
+  if (!user) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+
+  const isLeadsRoute = location.pathname === '/leads';
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col">
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <NavLink to="/leads" className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+                <Layers className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-base font-bold tracking-tight text-slate-900">
+                  Mini CRM
+                </span>
+                <span className="hidden lg:inline-block ml-2 text-xs font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
+                  Lead Management
+                </span>
+              </div>
+            </NavLink>
+
+            {isAdmin && (
+              <nav
+                aria-label="Workspace sections"
+                className="flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200"
+              >
+                <NavLink
+                  to="/leads"
+                  className={({ isActive }) =>
+                    `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                      isActive
+                        ? 'bg-white text-slate-900 shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`
+                  }
+                >
+                  <CheckSquare className="w-3.5 h-3.5" />
+                  Leads
+                </NavLink>
+                <NavLink
+                  to="/admin/users"
+                  className={({ isActive }) =>
+                    `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                      isActive
+                        ? 'bg-white text-slate-900 shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`
+                  }
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  Users
+                </NavLink>
+              </nav>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 text-xs text-slate-700">
+              {isAdmin ? (
+                <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
+              ) : (
+                <UserCheck className="w-3.5 h-3.5 text-indigo-600" />
+              )}
+              <span className="font-semibold">{user.fullName}</span>
+              <span className="px-1.5 py-0.5 rounded bg-white text-[10px] font-bold uppercase tracking-wide text-slate-600 border border-slate-200">
+                {user.role}
+              </span>
+            </div>
+
+            {isLeadsRoute && (
+              <button
+                type="button"
+                onClick={onOpenNewLead}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-xs transition cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add Lead</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => void onLogout()}
+              title="Sign out"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition cursor-pointer"
+            >
+              <LogOut className="w-4 h-4 text-slate-500" />
+              <span className="hidden sm:inline">Logout</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+        <Outlet />
+      </main>
+    </div>
+  );
+}
+
 export function App() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const [user, setUser] = useState(null);
   const [checkingSession, setCheckingSession] = useState(true);
-  const [activeTab, setActiveTab] = useState('leads');
 
   const [leads, setLeads] = useState([]);
   const [stats, setStats] = useState(EMPTY_STATS);
@@ -139,9 +262,9 @@ export function App() {
     setAdminUsers([]);
     setAssignees([]);
     setSelectedLeadIds([]);
-    setActiveTab('leads');
+    navigate('/login', { replace: true });
     showToast('error', 'Your session expired. Please sign in again.');
-  }, [showToast]);
+  }, [navigate, showToast]);
 
   const handleApiError = useCallback(
     (err, fallbackMessage) => {
@@ -245,7 +368,7 @@ export function App() {
   }, [user, refreshAssignees]);
 
   useEffect(() => {
-    if (!isAdmin || activeTab !== 'users') return;
+    if (!isAdmin || location.pathname !== '/admin/users') return;
     let active = true;
     async function syncUsers() {
       await Promise.resolve();
@@ -256,12 +379,15 @@ export function App() {
     return () => {
       active = false;
     };
-  }, [isAdmin, activeTab, refreshAdminUsers]);
+  }, [isAdmin, location.pathname, refreshAdminUsers]);
 
   function handleAuthenticated(auth) {
     setStoredToken(auth.token);
     setUser(auth.user);
-    setActiveTab('leads');
+    const targetPath = location.state?.from?.pathname;
+    const destination =
+      targetPath && targetPath !== '/login' ? targetPath : '/leads';
+    navigate(destination, { replace: true });
     showToast('success', `Signed in as ${auth.user.fullName}`);
   }
 
@@ -274,7 +400,7 @@ export function App() {
     setAdminUsers([]);
     setAssignees([]);
     setSelectedLeadIds([]);
-    setActiveTab('leads');
+    navigate('/login', { replace: true });
   }
 
   async function handleSaveLead(payload, editingId) {
@@ -459,444 +585,383 @@ export function App() {
     );
   }
 
-  if (!user) {
-    return (
-      <>
-        <AuthScreen onAuthenticated={handleAuthenticated} />
-        <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
-      </>
-    );
-  }
+  const leadsDashboardView = (
+    <>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Lead Dashboard
+          </h1>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Manage potential customers, track lead status, and organize follow-ups.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void refreshDashboard()}
+          disabled={loadingLeads}
+          className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-600 transition cursor-pointer"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${loadingLeads ? 'animate-spin' : ''}`} />
+          Refresh
+        </button>
+      </div>
 
-  return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      {/* Top Navigation */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs">
-                <Layers className="w-5 h-5" />
-              </div>
-              <div>
-                <span className="text-base font-bold tracking-tight text-slate-900">
-                  Mini CRM
-                </span>
-                <span className="hidden lg:inline-block ml-2 text-xs font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
-                  Lead Management
-                </span>
-              </div>
-            </div>
+      <StatsCards
+        stats={stats}
+        activeStatusFilter={statusFilter}
+        onSelectStatusFilter={setStatusFilter}
+      />
 
-            {isAdmin && (
-              <nav
-                aria-label="Workspace sections"
-                className="flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200"
-              >
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('leads')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                    activeTab === 'leads'
-                      ? 'bg-white text-slate-900 shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <CheckSquare className="w-3.5 h-3.5" />
-                  Leads
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('users')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                    activeTab === 'users'
-                      ? 'bg-white text-slate-900 shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <Users className="w-3.5 h-3.5" />
-                  Users
-                </button>
-              </nav>
-            )}
+      {/* Search, Filter & View Controls */}
+      <section
+        aria-label="Search and filter leads"
+        className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3"
+      >
+        <div className="flex-1 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              aria-label="Search leads"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Search by name, company, email, or phone..."
+              className="w-full pl-10 pr-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+            />
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 text-xs text-slate-700">
-              {isAdmin ? (
-                <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
-              ) : (
-                <UserCheck className="w-3.5 h-3.5 text-indigo-600" />
-              )}
-              <span className="font-semibold">{user.fullName}</span>
-              <span className="px-1.5 py-0.5 rounded bg-white text-[10px] font-bold uppercase tracking-wide text-slate-600 border border-slate-200">
-                {user.role}
-              </span>
-            </div>
+          <select
+            aria-label="Filter by status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+          >
+            <option value="">All Statuses</option>
+            {LEAD_STATUS_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
 
-            {activeTab === 'leads' && (
+          <select
+            aria-label="Filter by source"
+            value={sourceFilter}
+            onChange={(e) => setSourceFilter(e.target.value)}
+            className="px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+          >
+            <option value="">All Sources</option>
+            {LEAD_SOURCE_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by owner"
+            value={ownerFilter}
+            onChange={(e) => setOwnerFilter(e.target.value)}
+            className="px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+          >
+            <option value="">All Owners</option>
+            <option value="unassigned">Unassigned</option>
+            {assignees.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.fullName}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between xl:justify-end gap-2.5">
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+              Clear filters
+            </button>
+          )}
+
+          <div className="inline-flex items-center gap-1.5">
+            <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
+            <select
+              aria-label="Sort leads"
+              value={sortOption}
+              onChange={(e) => setSortOption(e.target.value)}
+              className="px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+            >
+              <option value="createdDate:desc">Newest First</option>
+              <option value="createdDate:asc">Oldest First</option>
+              <option value="fullName:asc">Name (A–Z)</option>
+              <option value="companyName:asc">Company (A–Z)</option>
+              <option value="followUpDate:asc">Next Follow-Up</option>
+            </select>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Lead view layout"
+            className="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200"
+          >
+            <button
+              type="button"
+              onClick={() => setViewMode('table')}
+              aria-label="Table view"
+              className={`p-1.5 rounded-lg transition cursor-pointer ${
+                viewMode === 'table'
+                  ? 'bg-white text-indigo-600 shadow-2xs'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <Table2 className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('cards')}
+              aria-label="Card view"
+              className={`p-1.5 rounded-lg transition cursor-pointer ${
+                viewMode === 'cards'
+                  ? 'bg-white text-indigo-600 shadow-2xs'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <LayoutGrid className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Admin Bulk Adjustment Bar */}
+      {isAdmin && selectedLeadIds.length > 0 && (
+        <section
+          aria-label="Bulk adjust selected leads"
+          className="bg-indigo-950 text-white rounded-2xl px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-md"
+        >
+          <div className="flex items-center gap-2.5 text-sm">
+            <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/30 border border-indigo-400/40 font-semibold text-xs">
+              {selectedLeadIds.length} selected
+            </span>
+            <span className="text-indigo-100 text-xs sm:text-sm">
+              Bulk adjust status, reassign owner, or remove leads:
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Bulk status"
+              value={bulkStatus}
+              onChange={(e) => setBulkStatus(e.target.value)}
+              className="px-3 py-1.5 text-xs rounded-lg bg-white text-slate-900 font-medium focus:outline-none"
+            >
+              <option value="">Keep Status</option>
+              {LEAD_STATUS_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  Set: {opt.label}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Bulk owner"
+              value={bulkOwner}
+              onChange={(e) => setBulkOwner(e.target.value)}
+              className="px-3 py-1.5 text-xs rounded-lg bg-white text-slate-900 font-medium focus:outline-none"
+            >
+              <option value="__UNCHANGED__">Keep Owner</option>
+              <option value="__UNASSIGNED__">Unassign</option>
+              {assignees.map((u) => (
+                <option key={u.id} value={u.id}>
+                  Assign: {u.fullName}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              disabled={applyingBulk}
+              onClick={() => void handleApplyBulkUpdate()}
+              className="px-3.5 py-1.5 rounded-lg bg-indigo-500 hover:bg-indigo-400 disabled:opacity-60 text-white text-xs font-semibold transition cursor-pointer"
+            >
+              {applyingBulk ? 'Applying...' : 'Apply Changes'}
+            </button>
+
+            <button
+              type="button"
+              disabled={applyingBulk}
+              onClick={() => setConfirmBulkDelete(true)}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-60 text-white text-xs font-semibold transition cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              Delete Selected
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSelectedLeadIds([])}
+              className="px-2.5 py-1.5 rounded-lg text-xs text-indigo-200 hover:text-white cursor-pointer"
+            >
+              Clear
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Leads Error Banner */}
+      {loadError && (
+        <div
+          role="alert"
+          className="rounded-2xl bg-rose-50 border border-rose-200 p-4 flex items-center justify-between gap-4 text-sm text-rose-700"
+        >
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => void refreshDashboard()}
+            className="px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-xs font-semibold hover:bg-rose-100 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {/* Leads Listing */}
+      {loadingLeads && leads.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-sm text-slate-500">
+          Loading leads...
+        </div>
+      ) : leads.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+          <p className="text-base font-semibold text-slate-900">
+            {hasActiveFilters ? 'No matching leads found' : 'No leads in your pipeline yet'}
+          </p>
+          <p className="mt-1 text-sm text-slate-500">
+            {hasActiveFilters
+              ? 'Try adjusting your search keywords or clearing active filters.'
+              : 'Add your first prospective customer to start tracking follow-ups.'}
+          </p>
+          <div className="mt-5">
+            {hasActiveFilters ? (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 cursor-pointer"
+              >
+                Clear All Filters
+              </button>
+            ) : (
               <button
                 type="button"
                 onClick={() => {
                   setEditingLead(null);
                   setIsFormOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-xs transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>Add Lead</span>
+                Add First Lead
               </button>
             )}
-
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              title="Sign out"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition cursor-pointer"
-            >
-              <LogOut className="w-4 h-4 text-slate-500" />
-              <span className="hidden sm:inline">Logout</span>
-            </button>
           </div>
         </div>
-      </header>
+      ) : viewMode === 'table' ? (
+        <LeadTable
+          leads={leads}
+          isAdmin={isAdmin}
+          assignees={assignees}
+          selectedLeadIds={selectedLeadIds}
+          updatingStatusId={updatingStatusId}
+          updatingOwnerId={updatingOwnerId}
+          onToggleSelect={toggleSelectLead}
+          onToggleSelectAll={toggleSelectAllLeads}
+          onStatusChange={handleQuickStatusChange}
+          onOwnerChange={handleQuickOwnerChange}
+          onEdit={(lead) => {
+            setEditingLead(lead);
+            setIsFormOpen(true);
+          }}
+          onDelete={setLeadToDelete}
+        />
+      ) : (
+        <LeadCardGrid
+          leads={leads}
+          isAdmin={isAdmin}
+          assignees={assignees}
+          selectedLeadIds={selectedLeadIds}
+          updatingStatusId={updatingStatusId}
+          updatingOwnerId={updatingOwnerId}
+          onToggleSelect={toggleSelectLead}
+          onStatusChange={handleQuickStatusChange}
+          onOwnerChange={handleQuickOwnerChange}
+          onEdit={(lead) => {
+            setEditingLead(lead);
+            setIsFormOpen(true);
+          }}
+          onDelete={setLeadToDelete}
+        />
+      )}
+    </>
+  );
 
-      {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-        {isAdmin && activeTab === 'users' ? (
-          <AdminUsersPanel
-            users={adminUsers}
-            loading={loadingUsers}
-            currentUserId={user.id}
-            onCreateUser={handleCreateAdminUser}
-            onUpdateUser={handleUpdateAdminUser}
-            onDeleteUser={handleDeleteAdminUser}
-            onFilterLeadsByUser={(targetUserId) => {
-              setOwnerFilter(targetUserId);
-              setActiveTab('leads');
-            }}
-          />
-        ) : (
-          <>
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-              <div>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-                  Lead Dashboard
-                </h1>
-                <p className="text-sm text-slate-500 mt-0.5">
-                  Manage potential customers, track lead status, and organize follow-ups.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => void refreshDashboard()}
-                disabled={loadingLeads}
-                className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-600 transition cursor-pointer"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${loadingLeads ? 'animate-spin' : ''}`} />
-                Refresh
-              </button>
-            </div>
-
-            <StatsCards
-              stats={stats}
-              activeStatusFilter={statusFilter}
-              onSelectStatusFilter={setStatusFilter}
-            />
-
-            {/* Search, Filter & View Controls */}
-            <section
-              aria-label="Search and filter leads"
-              className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3"
-            >
-              <div className="flex-1 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
-                <div className="relative flex-1 min-w-[200px]">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="search"
-                    aria-label="Search leads"
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    placeholder="Search by name, company, email, or phone..."
-                    className="w-full pl-10 pr-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-                  />
-                </div>
-
-                <select
-                  aria-label="Filter by status"
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-                >
-                  <option value="">All Statuses</option>
-                  {LEAD_STATUS_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  aria-label="Filter by source"
-                  value={sourceFilter}
-                  onChange={(e) => setSourceFilter(e.target.value)}
-                  className="px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-                >
-                  <option value="">All Sources</option>
-                  {LEAD_SOURCE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  aria-label="Filter by owner"
-                  value={ownerFilter}
-                  onChange={(e) => setOwnerFilter(e.target.value)}
-                  className="px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-                >
-                  <option value="">All Owners</option>
-                  <option value="unassigned">Unassigned</option>
-                  {assignees.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.fullName}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between xl:justify-end gap-2.5">
-                {hasActiveFilters && (
-                  <button
-                    type="button"
-                    onClick={clearFilters}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                    Clear filters
-                  </button>
-                )}
-
-                <div className="inline-flex items-center gap-1.5">
-                  <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
-                  <select
-                    aria-label="Sort leads"
-                    value={sortOption}
-                    onChange={(e) => setSortOption(e.target.value)}
-                    className="px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-                  >
-                    <option value="createdDate:desc">Newest First</option>
-                    <option value="createdDate:asc">Oldest First</option>
-                    <option value="fullName:asc">Name (A–Z)</option>
-                    <option value="companyName:asc">Company (A–Z)</option>
-                    <option value="followUpDate:asc">Next Follow-Up</option>
-                  </select>
-                </div>
-
-                <div
-                  role="group"
-                  aria-label="Lead view layout"
-                  className="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('table')}
-                    aria-label="Table view"
-                    className={`p-1.5 rounded-lg transition cursor-pointer ${
-                      viewMode === 'table'
-                        ? 'bg-white text-indigo-600 shadow-2xs'
-                        : 'text-slate-500 hover:text-slate-800'
-                    }`}
-                  >
-                    <Table2 className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('cards')}
-                    aria-label="Card view"
-                    className={`p-1.5 rounded-lg transition cursor-pointer ${
-                      viewMode === 'cards'
-                        ? 'bg-white text-indigo-600 shadow-2xs'
-                        : 'text-slate-500 hover:text-slate-800'
-                    }`}
-                  >
-                    <LayoutGrid className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            </section>
-
-            {/* Admin Bulk Adjustment Bar */}
-            {isAdmin && selectedLeadIds.length > 0 && (
-              <section
-                aria-label="Bulk adjust selected leads"
-                className="bg-indigo-950 text-white rounded-2xl px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-md"
-              >
-                <div className="flex items-center gap-2.5 text-sm">
-                  <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/30 border border-indigo-400/40 font-semibold text-xs">
-                    {selectedLeadIds.length} selected
-                  </span>
-                  <span className="text-indigo-100 text-xs sm:text-sm">
-                    Bulk adjust status, reassign owner, or remove leads:
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    aria-label="Bulk status"
-                    value={bulkStatus}
-                    onChange={(e) => setBulkStatus(e.target.value)}
-                    className="px-3 py-1.5 text-xs rounded-lg bg-white text-slate-900 font-medium focus:outline-none"
-                  >
-                    <option value="">Keep Status</option>
-                    {LEAD_STATUS_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        Set: {opt.label}
-                      </option>
-                    ))}
-                  </select>
-
-                  <select
-                    aria-label="Bulk owner"
-                    value={bulkOwner}
-                    onChange={(e) => setBulkOwner(e.target.value)}
-                    className="px-3 py-1.5 text-xs rounded-lg bg-white text-slate-900 font-medium focus:outline-none"
-                  >
-                    <option value="__UNCHANGED__">Keep Owner</option>
-                    <option value="__UNASSIGNED__">Unassign</option>
-                    {assignees.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        Assign: {u.fullName}
-                      </option>
-                    ))}
-                  </select>
-
-                  <button
-                    type="button"
-                    disabled={applyingBulk}
-                    onClick={() => void handleApplyBulkUpdate()}
-                    className="px-3.5 py-1.5 rounded-lg bg-indigo-500 hover:bg-indigo-400 disabled:opacity-60 text-white text-xs font-semibold transition cursor-pointer"
-                  >
-                    {applyingBulk ? 'Applying...' : 'Apply Changes'}
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={applyingBulk}
-                    onClick={() => setConfirmBulkDelete(true)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-60 text-white text-xs font-semibold transition cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    Delete Selected
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedLeadIds([])}
-                    className="px-2.5 py-1.5 rounded-lg text-xs text-indigo-200 hover:text-white cursor-pointer"
-                  >
-                    Clear
-                  </button>
-                </div>
-              </section>
-            )}
-
-            {/* Leads Error Banner */}
-            {loadError && (
-              <div
-                role="alert"
-                className="rounded-2xl bg-rose-50 border border-rose-200 p-4 flex items-center justify-between gap-4 text-sm text-rose-700"
-              >
-                <span>{loadError}</span>
-                <button
-                  type="button"
-                  onClick={() => void refreshDashboard()}
-                  className="px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-xs font-semibold hover:bg-rose-100 cursor-pointer"
-                >
-                  Retry
-                </button>
-              </div>
-            )}
-
-            {/* Leads Listing */}
-            {loadingLeads && leads.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-sm text-slate-500">
-                Loading leads...
-              </div>
-            ) : leads.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
-                <p className="text-base font-semibold text-slate-900">
-                  {hasActiveFilters ? 'No matching leads found' : 'No leads in your pipeline yet'}
-                </p>
-                <p className="mt-1 text-sm text-slate-500">
-                  {hasActiveFilters
-                    ? 'Try adjusting your search keywords or clearing active filters.'
-                    : 'Add your first prospective customer to start tracking follow-ups.'}
-                </p>
-                <div className="mt-5">
-                  {hasActiveFilters ? (
-                    <button
-                      type="button"
-                      onClick={clearFilters}
-                      className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 cursor-pointer"
-                    >
-                      Clear All Filters
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingLead(null);
-                        setIsFormOpen(true);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4" />
-                      Add First Lead
-                    </button>
-                  )}
-                </div>
-              </div>
-            ) : viewMode === 'table' ? (
-              <LeadTable
-                leads={leads}
-                isAdmin={isAdmin}
-                assignees={assignees}
-                selectedLeadIds={selectedLeadIds}
-                updatingStatusId={updatingStatusId}
-                updatingOwnerId={updatingOwnerId}
-                onToggleSelect={toggleSelectLead}
-                onToggleSelectAll={toggleSelectAllLeads}
-                onStatusChange={handleQuickStatusChange}
-                onOwnerChange={handleQuickOwnerChange}
-                onEdit={(lead) => {
-                  setEditingLead(lead);
-                  setIsFormOpen(true);
-                }}
-                onDelete={setLeadToDelete}
-              />
+  return (
+    <>
+      <Routes>
+        <Route
+          path="/login"
+          element={
+            user ? (
+              <Navigate to="/leads" replace />
             ) : (
-              <LeadCardGrid
-                leads={leads}
-                isAdmin={isAdmin}
-                assignees={assignees}
-                selectedLeadIds={selectedLeadIds}
-                updatingStatusId={updatingStatusId}
-                updatingOwnerId={updatingOwnerId}
-                onToggleSelect={toggleSelectLead}
-                onStatusChange={handleQuickStatusChange}
-                onOwnerChange={handleQuickOwnerChange}
-                onEdit={(lead) => {
-                  setEditingLead(lead);
-                  setIsFormOpen(true);
-                }}
-                onDelete={setLeadToDelete}
-              />
-            )}
-          </>
-        )}
-      </main>
+              <AuthScreen onAuthenticated={handleAuthenticated} />
+            )
+          }
+        />
+
+        <Route
+          element={
+            <ProtectedShell
+              user={user}
+              isAdmin={isAdmin}
+              onOpenNewLead={() => {
+                setEditingLead(null);
+                setIsFormOpen(true);
+              }}
+              onLogout={handleLogout}
+            />
+          }
+        >
+          <Route path="/leads" element={leadsDashboardView} />
+          <Route
+            path="/admin/users"
+            element={
+              isAdmin ? (
+                <AdminUsersPanel
+                  users={adminUsers}
+                  loading={loadingUsers}
+                  currentUserId={user.id}
+                  onCreateUser={handleCreateAdminUser}
+                  onUpdateUser={handleUpdateAdminUser}
+                  onDeleteUser={handleDeleteAdminUser}
+                  onFilterLeadsByUser={(targetUserId) => {
+                    setOwnerFilter(targetUserId);
+                    navigate('/leads');
+                  }}
+                />
+              ) : (
+                <Navigate to="/leads" replace />
+              )
+            }
+          />
+        </Route>
+
+        <Route
+          path="*"
+          element={<Navigate to={user ? '/leads' : '/login'} replace />}
+        />
+      </Routes>
 
       {isFormOpen && (
         <LeadFormModal
@@ -948,7 +1013,7 @@ export function App() {
       />
 
       <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
-    </div>
+    </>
   );
 }
 

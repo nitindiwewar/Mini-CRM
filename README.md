@@ -48,7 +48,7 @@ A full-stack Lead Management System built with **React 19 (JSX) + Tailwind CSS**
 ### Stack Overview
 | Layer | Technology | Purpose |
 | :--- | :--- | :--- |
-| **Frontend** | React 19 (JSX), Vite 8 | Component-based SPA |
+| **Frontend** | React 19 (JSX), React Router DOM, Vite 8 | Client-side routed SPA (`/login`, `/leads`, `/admin/users`) |
 | **Styling & Icons** | Tailwind CSS v4, Lucide React | Responsive utility-first UI and crisp vector icons |
 | **Backend** | Java 25, Spring Boot 4.1.3 | RESTful APIs, validation, security, and business logic |
 | **Security** | Spring Security, BCrypt, HMAC-SHA256 JWT | Stateless authentication & protected endpoints |

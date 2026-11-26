@@ -5,10 +5,14 @@ import {
   Layers,
   Lock,
   Mail,
+  ShieldCheck,
   User,
 } from 'lucide-react';
 import { ApiClientError, login, register } from '../services/api.js';
 import { isValidEmail } from '../utils/formatters.js';
+
+const ADMIN_DEMO_EMAIL = 'admin@minicrm.io';
+const ADMIN_DEMO_PASSWORD = 'Password123!';
 
 export function AuthScreen({ onAuthenticated }) {
   const [mode, setMode] = useState('login');
@@ -22,6 +26,14 @@ export function AuthScreen({ onAuthenticated }) {
 
   function switchMode(nextMode) {
     setMode(nextMode);
+    setErrorMessage(null);
+    setFieldErrors({});
+  }
+
+  function fillAdminDemo() {
+    setMode('login');
+    setEmail(ADMIN_DEMO_EMAIL);
+    setPassword(ADMIN_DEMO_PASSWORD);
     setErrorMessage(null);
     setFieldErrors({});
   }
@@ -221,6 +233,27 @@ export function AuthScreen({ onAuthenticated }) {
                 : 'Create Account'}
             </button>
           </form>
+
+          <div className="mt-6 pt-5 border-t border-slate-100">
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                  Admin Demo
+                </p>
+                <p className="text-xs text-slate-500 mt-0.5 truncate">
+                  {ADMIN_DEMO_EMAIL} &bull; {ADMIN_DEMO_PASSWORD}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={fillAdminDemo}
+                className="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition cursor-pointer"
+              >
+                Use Admin
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

@@ -182,7 +182,7 @@ Open `http://127.0.0.1:5173` (or `http://localhost:5173`) in your browser.
 | `POST` | `/api/leads` | Create a new lead (validated) |
 | `PUT` | `/api/leads/{id}` | Update full lead details and status (validated) |
 | `PATCH` | `/api/leads/{id}/status` | Update only the lead's status |
-| `PATCH` | `/api/leads/{id}/assign` | Assign or unassign a lead owner |
+| `PATCH` | `/api/leads/{id}/assign` | Assign or update a lead owner (`ROLE_ADMIN` only) |
 | `DELETE` | `/api/leads/{id}` | Delete a lead by ID |
 
 ### Admin & Team Endpoints (`/api/admin`, `/api/users`)

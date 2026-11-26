@@ -919,7 +919,7 @@ export function App() {
         <LeadFormModal
           key={editingLead?.id ?? 'new'}
           editingLead={editingLead}
-          currentUserId={user.id}
+          isAdmin={isAdmin}
           assignees={assignees}
           onClose={() => {
             setIsFormOpen(false);

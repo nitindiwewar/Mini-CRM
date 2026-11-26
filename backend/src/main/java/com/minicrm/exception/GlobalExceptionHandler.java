@@ -93,9 +93,12 @@ public class GlobalExceptionHandler {
             AccessDeniedException ex,
             HttpServletRequest request
     ) {
+        String message = (ex.getMessage() != null && !ex.getMessage().isBlank())
+                ? ex.getMessage()
+                : "Administrator privileges are required to perform this action.";
         return buildError(
                 HttpStatus.FORBIDDEN,
-                "Administrator privileges are required to perform this action.",
+                message,
                 request.getRequestURI(),
                 Map.of()
         );

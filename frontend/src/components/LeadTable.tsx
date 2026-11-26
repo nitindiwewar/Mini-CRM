@@ -1,4 +1,4 @@
-import { Building2, Mail, Phone } from 'lucide-react';
+import { Building2, Mail, Phone, User } from 'lucide-react';
 import {
   getSourceLabel,
   type Lead,
@@ -146,12 +146,19 @@ export function LeadTable({
                   </td>
 
                   <td className="py-4 px-4 whitespace-nowrap">
-                    <LeadOwnerSelect
-                      lead={lead}
-                      assignees={assignees}
-                      disabled={updatingOwnerId === lead.id}
-                      onChange={onOwnerChange}
-                    />
+                    {isAdmin ? (
+                      <LeadOwnerSelect
+                        lead={lead}
+                        assignees={assignees}
+                        disabled={updatingOwnerId === lead.id}
+                        onChange={onOwnerChange}
+                      />
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-slate-600">
+                        <User className="w-3.5 h-3.5 text-slate-400" />
+                        {lead.assignedToName || 'Unassigned'}
+                      </span>
+                    )}
                   </td>
 
                   <td className="py-4 px-4">

@@ -243,8 +243,25 @@ class MiniCrmIntegrationTests {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status", is(403)));
 
-        // Standard user can still assign an owner to a lead
+        // Standard user can create & edit leads, but CANNOT assign or update lead owners
         User assignee = userRepository.findByEmailIgnoreCase("qa@minicrm.io").orElseThrow();
+        LeadRequest assignAttemptOnCreate = new LeadRequest(
+                "Sam Rivera",
+                "sam@horizon.io",
+                "+1 415 555 0112",
+                "Horizon Inc",
+                LeadSource.REFERRAL,
+                LeadStatus.NEW,
+                null,
+                "Initial inquiry",
+                assignee.getId()
+        );
+        mockMvc.perform(post("/api/leads")
+                        .header("Authorization", "Bearer " + userToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(assignAttemptOnCreate)))
+                .andExpect(status().isForbidden());
+
         LeadRequest leadReq = new LeadRequest(
                 "Sam Rivera",
                 "sam@horizon.io",
@@ -270,9 +287,7 @@ class MiniCrmIntegrationTests {
                         .header("Authorization", "Bearer " + userToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new LeadAssignmentRequest(assignee.getId()))))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.assignedToUserId", is(assignee.getId())))
-                .andExpect(jsonPath("$.assignedToName", is("QA Admin")));
+                .andExpect(status().isForbidden());
     }
 
     @Test

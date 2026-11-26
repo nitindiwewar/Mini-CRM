@@ -115,13 +115,19 @@ export function LeadCardGrid({
                   <User className="w-3.5 h-3.5 text-slate-400" />
                   Owner:
                 </span>
-                <LeadOwnerSelect
-                  lead={lead}
-                  assignees={assignees}
-                  compact
-                  disabled={updatingOwnerId === lead.id}
-                  onChange={onOwnerChange}
-                />
+                {isAdmin ? (
+                  <LeadOwnerSelect
+                    lead={lead}
+                    assignees={assignees}
+                    compact
+                    disabled={updatingOwnerId === lead.id}
+                    onChange={onOwnerChange}
+                  />
+                ) : (
+                  <span className="font-medium text-slate-700">
+                    {lead.assignedToName || 'Unassigned'}
+                  </span>
+                )}
               </div>
 
               {lead.notes && (

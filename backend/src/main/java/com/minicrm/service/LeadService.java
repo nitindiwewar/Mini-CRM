@@ -17,6 +17,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -25,6 +26,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -143,24 +145,42 @@ public class LeadService {
         return toResponseWithAssignee(lead);
     }
 
-    public LeadResponse createLead(LeadRequest request) {
+    public LeadResponse createLead(LeadRequest request, boolean isAdmin) {
+        String requestedAssignee = normalizeBlankToNull(request.assignedToUserId());
+        if (!isAdmin && requestedAssignee != null) {
+            throw new AccessDeniedException("Only administrators can assign a lead owner.");
+        }
+
         Instant now = Instant.now();
         Lead lead = new Lead();
         applyRequest(lead, request);
-        lead.setAssignedToUserId(validateAssigneeId(request.assignedToUserId()));
+        if (isAdmin) {
+            lead.setAssignedToUserId(validateAssigneeId(requestedAssignee));
+        }
         lead.setCreatedDate(now);
         lead.setUpdatedAt(now);
 
         return toResponseWithAssignee(leadRepository.save(lead));
     }
 
-    public LeadResponse updateLead(String id, LeadRequest request) {
+    public LeadResponse updateLead(String id, LeadRequest request, boolean isAdmin) {
         Lead lead = findOrThrow(id);
+        String requestedAssignee = normalizeBlankToNull(request.assignedToUserId());
+        if (!isAdmin && !Objects.equals(requestedAssignee, lead.getAssignedToUserId())) {
+            throw new AccessDeniedException("Only administrators can update a lead owner.");
+        }
+
         applyRequest(lead, request);
-        lead.setAssignedToUserId(validateAssigneeId(request.assignedToUserId()));
+        if (isAdmin) {
+            lead.setAssignedToUserId(validateAssigneeId(requestedAssignee));
+        }
         lead.setUpdatedAt(Instant.now());
 
         return toResponseWithAssignee(leadRepository.save(lead));
+    }
+
+    private String normalizeBlankToNull(String value) {
+        return (value == null || value.isBlank()) ? null : value.trim();
     }
 
     public LeadResponse updateLeadStatus(String id, LeadStatus status) {
